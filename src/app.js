@@ -186,11 +186,20 @@ const App = {
   },
   async waitSd(maxMs = 120000){
     const t0 = Date.now();
-    let stop = null;
+    let stop = null, triedOff = false;
     try {
       while (true) {
         const r = await this.q('list_fonts', {timeoutMs: 30000});
         if (!/Failed to mount SD card|SD card is busy/i.test(r.text)) { if (stop) await stop(true); return {waited: !!stop, fonts: r}; }
+        // パソコンが SD カードをドライブとして使っている（USB Type が Serial + Mass Storage）
+        if (/busy.*scsi/i.test(r.text)) {
+          if (!triedOff) {
+            triedOff = true;
+            const off = await this.q('sd 0', {timeoutMs: 3000});   // MOUNT_SD_SETTING があれば SD をセーバー側に戻せる
+            if (!off.whut && /SD Access OFF/i.test(off.text)) { await sleep(1500); continue; }
+          }
+          const e = new Error(t('sdMscBody')); e.title = t('sdMsc'); throw e;
+        }
         if (!stop) stop = this.gauge(t('waitingSd'));
         if (Date.now() - t0 > maxMs) { const e = new Error(t('sdBusyBody')); e.title = t('sdBusy'); throw e; }
         // 確認が続くと SD の初期化が終わらず回復しないため、間を十分にあける
