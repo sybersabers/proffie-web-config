@@ -465,7 +465,7 @@ ja: {
   sigWait: '通信の調子を確認中', sigLost: '返事が届きませんでした。セーバーに近づいてください', sigMs: '通信の調子：返事まで {ms} ms（10 秒ごとに更新）',
   wSubBle: 'Bluetooth でつないで、そのまま設定', useUsb: 'USB でつなぐ',
   unsupportedBle: 'Bluetooth でセーバーとやり取りするため、パソコンまたは Android の Google Chrome／Microsoft Edge で開いてください。\n（iPhone・iPad・Safari・Firefox には対応していません）',
-  bstep1: 'セーバーの電源を入れる（Bluetooth モジュール搭載のセーバー）', bstep2: 'パソコンの Bluetooth をオンにし、ほかのアプリ（ForceSync など）とセーバーの接続を切る', bstep3: '「BLUETOOTH」→ 一覧から選んで「ペア設定」',
+  bstep1: 'セーバーの電源を入れる（Bluetooth モジュール搭載のセーバー）', bstep2: 'パソコンの Bluetooth をオンにし、ほかのアプリ（ForceSync など）とセーバーの接続を切る', bstep3: '「CONNECT」→ 一覧から選んで「ペア設定」',
   btrouble1: '一覧に出ない → セーバーに近づく。ほかのスマホやアプリとつながっていないか確認', btrouble2: '名前を変えたモジュールは「名前を変えた BLE モジュールを探す」から選ぶ',
   btrouble3: '途中で切れる → セーバーの近くで使う。右上のアンテナ表示が少ないときは近づく', btrouble4: 'Bluetooth 非搭載のセーバーは、USB でつないでください',
   connectBle: 'Bluetooth で接続', bleAll: '名前を変えた BLE モジュールを探す', bleOnlyNote: 'この端末では Bluetooth で接続できます。',
@@ -605,7 +605,7 @@ en: {
   sigWait: 'Checking the link', sigLost: 'No reply. Move closer to the saber.', sigMs: 'Link quality: reply in {ms} ms (updated every 10 s)',
   wSubBle: 'Connect via Bluetooth and configure in your browser', useUsb: 'Connect via USB',
   unsupportedBle: 'This page talks to your saber over Bluetooth. Please open it in Google Chrome or Microsoft Edge on a computer or Android device.\n(iPhone, iPad, Safari and Firefox are not supported.)',
-  bstep1: 'Turn on the saber (with a Bluetooth module installed)', bstep2: 'Turn on Bluetooth on your computer and disconnect the saber from other apps (ForceSync, etc.)', bstep3: 'Click "BLUETOOTH", pick it from the list, then "Pair"',
+  bstep1: 'Turn on the saber (with a Bluetooth module installed)', bstep2: 'Turn on Bluetooth on your computer and disconnect the saber from other apps (ForceSync, etc.)', bstep3: 'Click "CONNECT", pick it from the list, then "Pair"',
   btrouble1: 'Not in the list → move closer and make sure no other phone or app is connected to it', btrouble2: 'For a renamed module, use "Find a BLE module with a custom name"',
   btrouble3: 'Drops out → stay close to the saber. Move closer if the signal bars in the top right are low', btrouble4: 'Sabers without Bluetooth: connect via USB',
   connectBle: 'Connect via Bluetooth', bleAll: 'Find a BLE module with a custom name', bleOnlyNote: 'This device can connect via Bluetooth.',
@@ -2190,7 +2190,7 @@ const App = {
             <text x="210" y="104" text-anchor="middle" font-family="PWC Mono, monospace" font-size="11" letter-spacing="2" fill="#7fa8bf">${BLE_MODE ? 'SCAN BLE UART' : 'SCAN 0x1209'}</text>
             <text x="210" y="330" text-anchor="middle" font-family="PWC Mono, monospace" font-size="11" letter-spacing="2" fill="#7fa8bf">PROFFIEBOARD V2 / V3</text>
           </svg>
-          <button class="cta" id="btnConnect2">${BLE_MODE ? 'BLUETOOTH' : 'CONNECT'}</button>
+          <button class="cta" id="btnConnect2">CONNECT</button>
         </div>
         ${BLE_MODE ? `<p class="ble-note"><a href="#" id="btnBleAll">${t('bleAll')}</a>　·　<a href="/">${t('useUsb')}</a></p>` : ''}
         <p class="presented mono">PRESENTED BY <a href="${shopUrl()}" target="_blank" rel="noopener">${SHOP.name}</a></p>

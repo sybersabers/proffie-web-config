@@ -783,7 +783,7 @@ const App = {
             <text x="210" y="104" text-anchor="middle" font-family="PWC Mono, monospace" font-size="11" letter-spacing="2" fill="#7fa8bf">${BLE_MODE ? 'SCAN BLE UART' : 'SCAN 0x1209'}</text>
             <text x="210" y="330" text-anchor="middle" font-family="PWC Mono, monospace" font-size="11" letter-spacing="2" fill="#7fa8bf">PROFFIEBOARD V2 / V3</text>
           </svg>
-          <button class="cta" id="btnConnect2">${BLE_MODE ? 'BLUETOOTH' : 'CONNECT'}</button>
+          <button class="cta" id="btnConnect2">CONNECT</button>
         </div>
         ${BLE_MODE ? `<p class="ble-note"><a href="#" id="btnBleAll">${t('bleAll')}</a>　·　<a href="/">${t('useUsb')}</a></p>` : ''}
         <p class="presented mono">PRESENTED BY <a href="${shopUrl()}" target="_blank" rel="noopener">${SHOP.name}</a></p>
