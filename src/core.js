@@ -112,6 +112,8 @@ function battHtml(){
  *        Serial3 の返答は -+=BEGIN_OUTPUT=+- 〜 -+=END_OUTPUT=+- で囲まれて届くので、それで区切る。
  *        # 行は USB 側にしか返らないため BLE では使わない
  * ===================================================================== */
+/** /BLE で開いたページだけ true（build.py が書き換える） */
+const BLE_MODE = false;
 const BLE_CHUNK = 20;
 /** 対応する BLE の「UART 代わり」サービス（上から順に探す） */
 const BLE_SERVICES = [

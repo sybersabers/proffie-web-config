@@ -23,6 +23,7 @@ const App = {
     $('advToggle').checked = this.advanced;
     $('advToggle').onchange = () => { this.advanced = $('advToggle').checked; store.set('advanced', this.advanced); this.renderAll(); };
     $('btnConnect').onclick = () => this.connect(this.lastKind);
+    if (BLE_MODE) document.title += ' — Bluetooth';
     $('btnDisconnect').onclick = () => Proffie.disconnect();
     $('dlgOk').onclick = () => $('dlg').close();
     $('mailLink').onclick = e => { e.preventDefault(); this.openMail(); };
@@ -34,7 +35,7 @@ const App = {
     Proffie.onChange = () => { if (!Proffie.connected) { this.live = false; clearInterval(this.batTimer); } this.renderAll(); };
     window.addEventListener('beforeunload', e => { if (this.busy) { e.preventDefault(); e.returnValue = t('leaveWarn'); } });
     this.renderAll();
-    if ('serial' in navigator) {
+    if ('serial' in navigator && !BLE_MODE) {
       navigator.serial.addEventListener('disconnect', e => {
         if (Proffie.port === e.target) { Proffie.port = null; this.live = false; clearInterval(this.batTimer); this.renderAll(); if (!this.rebooting) toast(t('unplugged')); }
       });
@@ -48,7 +49,7 @@ const App = {
 
   /** kind：'usb'（既定）／'ble'／'bleAll'（名前で絞り込まずに探す） */
   async connect(kind){
-    kind = kind || (this.hasSerial ? 'usb' : 'ble');
+    kind = kind || (BLE_MODE ? 'ble' : 'usb');
     try {
       const ok = kind === 'usb' ? await Proffie.connect() : await Proffie.connectBle(kind === 'bleAll');
       if (!ok) { if (kind === 'usb') { this.openTrouble(); showDialog(t('noBoard'), t('noBoardBody')); } return; }
@@ -57,11 +58,8 @@ const App = {
     } catch (e) { this.bootEnd(false); this.openTrouble(); showDialog(e.title || t('error'), e.message); }
   },
   get hasSerial(){ return 'serial' in navigator; },
-  /** BLE は実機確認が終わるまで #ble を付けて開いたときだけ表示（一度開けばこのブラウザでは表示し続ける。#noble で解除） */
-  get hasBle(){
-    if (/noble/.test(location.hash)) store.set('ble', false); else if (/ble/.test(location.hash)) store.set('ble', true);
-    return 'bluetooth' in navigator && !!store.get('ble', false);
-  },
+  /** Bluetooth は /BLE のページだけ（通常のページは USB のみ） */
+  get hasBle(){ return BLE_MODE && 'bluetooth' in navigator; },
   openTrouble(){ const d = $('trouble'); if (d) d.open = true;
   },
 
@@ -746,11 +744,10 @@ const App = {
 
   render(){
     const main = $('main');
-    if (!this.hasSerial && !this.hasBle) { main.innerHTML = `<section class="card warn-card"><h2>${t('unsupported')}</h2><p class="pre">${esc(t('unsupportedBody'))}</p></section>`; return; }
+    if (BLE_MODE ? !this.hasBle : !this.hasSerial) { main.innerHTML = `<section class="card warn-card"><h2>${t('unsupported')}</h2><p class="pre">${esc(t(BLE_MODE ? 'unsupportedBle' : 'unsupportedBody'))}</p></section>`; return; }
     if (!this.data) {
       main.innerHTML = this.welcomeHtml();
-      const b = $('btnConnect2'); if (b) b.onclick = () => this.connect(this.hasSerial ? 'usb' : 'ble');
-      const bb = $('btnBle'); if (bb) bb.onclick = () => this.connect('ble');
+      const b = $('btnConnect2'); if (b) b.onclick = () => this.connect(BLE_MODE ? 'ble' : 'usb');
       const ba = $('btnBleAll'); if (ba) ba.onclick = e => { e.preventDefault(); this.connect('bleAll'); };
       return;
     }
@@ -767,12 +764,13 @@ const App = {
     this.bind();
   },
 
-  stepsHtml(){ return `<ol class="steps">${['step2', 'step3', 'step4'].map(k => `<li><span>${t(k)}</span></li>`).join('')}</ol>`; },
-  troubleHtml(){ return `<ul class="trouble"><li>${t('trouble1')} ${recLink('cable', t('recCable'))}</li><li>${t('trouble2')}</li><li>${t('trouble4')}</li><li>${t('trouble5')}</li><li>${t('trouble3')}</li></ul>`; },
+  stepsHtml(){ return `<ol class="steps">${(BLE_MODE ? ['bstep1', 'bstep2', 'bstep3'] : ['step2', 'step3', 'step4']).map(k => `<li><span>${t(k)}</span></li>`).join('')}</ol>`; },
+  troubleHtml(){ if (BLE_MODE) return `<ul class="trouble">${['btrouble1', 'btrouble2', 'btrouble3', 'btrouble4'].map(k => `<li>${t(k)}</li>`).join('')}</ul>`;
+    return `<ul class="trouble"><li>${t('trouble1')} ${recLink('cable', t('recCable'))}</li><li>${t('trouble2')}</li><li>${t('trouble4')}</li><li>${t('trouble5')}</li><li>${t('trouble3')}</li></ul>`; },
   welcomeHtml(){
     return `<section class="welcome">
       <div class="w-left">
-        <div class="mono hint">AWAITING DEVICE // USB SERIAL</div>
+        <div class="mono hint">AWAITING DEVICE // ${BLE_MODE ? 'BLUETOOTH LE' : 'USB SERIAL'}</div>
         <div class="w-ring">
           <svg viewBox="0 0 420 420" aria-hidden="true" fill="none">
             <circle cx="210" cy="210" r="205" stroke="rgba(55,226,255,.15)"/>
@@ -782,17 +780,16 @@ const App = {
             <circle cx="210" cy="210" r="124" fill="rgba(6,16,28,.7)" stroke="rgba(55,226,255,.4)"/>
             <circle class="r3" cx="210" cy="210" r="132" stroke="#ff9a3c" stroke-width="2" stroke-dasharray="26 800"/>
             <path d="M210 0v30M210 390v30M0 210h30M390 210h30" stroke="#37e2ff" stroke-opacity=".6"/>
-            <text x="210" y="104" text-anchor="middle" font-family="PWC Mono, monospace" font-size="11" letter-spacing="2" fill="#7fa8bf">SCAN 0x1209</text>
+            <text x="210" y="104" text-anchor="middle" font-family="PWC Mono, monospace" font-size="11" letter-spacing="2" fill="#7fa8bf">${BLE_MODE ? 'SCAN BLE UART' : 'SCAN 0x1209'}</text>
             <text x="210" y="330" text-anchor="middle" font-family="PWC Mono, monospace" font-size="11" letter-spacing="2" fill="#7fa8bf">PROFFIEBOARD V2 / V3</text>
           </svg>
-          <button class="cta" id="btnConnect2">${this.hasSerial ? 'CONNECT' : 'BLUETOOTH'}</button>
+          <button class="cta" id="btnConnect2">${BLE_MODE ? 'BLUETOOTH' : 'CONNECT'}</button>
         </div>
-        ${this.hasSerial && this.hasBle ? `<div class="ble-row"><button class="btn ble-btn" id="btnBle">${BT_ICON} ${t('connectBle')}</button></div>` : ''}
-        ${this.hasBle ? `<p class="ble-note">${this.hasSerial ? '' : t('bleOnlyNote') + ' '}<a href="#" id="btnBleAll">${t('bleAll')}</a></p>` : ''}
+        ${BLE_MODE ? `<p class="ble-note"><a href="#" id="btnBleAll">${t('bleAll')}</a>　·　<a href="/">${t('useUsb')}</a></p>` : ''}
         <p class="presented mono">PRESENTED BY <a href="${shopUrl()}" target="_blank" rel="noopener">${SHOP.name}</a></p>
       </div>
       <div class="w-right">
-        <div><div class="mono w-kick">PROFFIEBOARD // WEB SERIAL</div><h1 class="w-title">${t('wTitle')}</h1><p class="w-sub">${t('wSub')}</p></div>
+        <div><div class="mono w-kick">PROFFIEBOARD // ${BLE_MODE ? 'BLUETOOTH' : 'WEB SERIAL'}</div><h1 class="w-title">${t('wTitle')}</h1><p class="w-sub">${t(BLE_MODE ? 'wSubBle' : 'wSub')}</p></div>
         <div class="mono hint">SETUP SEQUENCE</div>
         <div class="hud">${this.stepsHtml()}</div>
         <details class="hud trouble-card" id="trouble"><summary class="tt">${t('troubleTitle')}</summary>${this.troubleHtml()}</details>

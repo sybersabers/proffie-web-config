@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>Proffie Web Config</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta name="robots" content="noindex">
+<script>
+  // /ble や /Ble など大文字小文字違いは Bluetooth 用ページへ。それ以外はトップへ
+  var p = location.pathname.replace(/\/+$/, '').toLowerCase();
+  location.replace(p === '/ble' || p.indexOf('/ble/') === 0 ? '/BLE/' + location.hash : '/');
+</script>
+</head><body style="background:#03060b;color:#8fb0c4;font-family:sans-serif"><p><a href="/" style="color:#37e2ff">Proffie Web Config</a></p></body></html>

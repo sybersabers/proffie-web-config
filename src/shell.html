@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Proffie Web Config</title>
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#03060b">
 <meta name="description" content="Configure Proffieboard lightsabers (ProffieOS) from the browser over USB — presets, colors, volume, backups.">
 <style>
@@ -46,6 +46,7 @@
   .logo span{font-family:var(--disp);font-weight:700;font-size:16px;letter-spacing:.08em;text-transform:uppercase;color:#fff}
   .hsp{flex:1}
   .conn{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
+  .sig[hidden]{display:none}
   .sig{display:inline-flex;align-items:flex-end;gap:2px;height:14px;cursor:help}
   .sig i{display:block;width:3px;background:rgba(55,226,255,.18)}
   .sig i:nth-child(1){height:25%} .sig i:nth-child(2){height:50%} .sig i:nth-child(3){height:75%} .sig i:nth-child(4){height:100%}
