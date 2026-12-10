@@ -112,7 +112,15 @@ function battHtml(){
  *        Serial3 の返答は -+=BEGIN_OUTPUT=+- 〜 -+=END_OUTPUT=+- で囲まれて届くので、それで区切る。
  *        # 行は USB 側にしか返らないため BLE では使わない
  * ===================================================================== */
-const BLE_SVC = 0xFFF0, BLE_NOTIFY = 0xFFF1, BLE_WRITE = 0xFFF2, BLE_CHUNK = 20;
+const BLE_CHUNK = 20;
+/** 対応する BLE の「UART 代わり」サービス（上から順に探す） */
+const BLE_SERVICES = [
+  {name: 'Feasycom (FSC-BT630 / BT909 など)', svc: 0xFFF0, notify: 0xFFF1, write: 0xFFF2},
+  {name: 'HM-10 / CC2541 系', svc: 0xFFE0, notify: 0xFFE1, write: 0xFFE1},
+  {name: 'Nordic UART (NUS)', svc: '6e400001-b5a3-f393-e0a9-e50e24dcca9e', notify: '6e400003-b5a3-f393-e0a9-e50e24dcca9e', write: '6e400002-b5a3-f393-e0a9-e50e24dcca9e'},
+  {name: 'Microchip RN4870 / BM70', svc: '49535343-fe7d-4ae5-8fa9-9fafd205e455', notify: '49535343-1e4d-4bd9-ba61-23c647249616', write: '49535343-8841-43f4-a8d4-ecbe34729bb3'},
+];
+const BLE_NAMES = ['Feasycom', 'FSC', 'BT909', 'BT630', 'HMSoft', 'HM-10', 'Saber', 'Proffie'];
 const Proffie = {
   port: null, reader: null, writer: null, buf: '', readLoopDone: null, cancel: false, _seq: 0, _chain: Promise.resolve(),
   kind: null, ble: null, _bleQ: Promise.resolve(), _qChain: Promise.resolve(),
@@ -126,17 +134,23 @@ const Proffie = {
   async connectBle(all = false){
     let dev;
     try {
-      dev = await navigator.bluetooth.requestDevice(all ? {acceptAllDevices: true, optionalServices: [BLE_SVC]}
-        : {filters: [{namePrefix: 'Feasycom'}, {services: [BLE_SVC]}], optionalServices: [BLE_SVC]});
+      const opt = BLE_SERVICES.map(s => s.svc);
+      dev = await navigator.bluetooth.requestDevice(all ? {acceptAllDevices: true, optionalServices: opt}
+        : {filters: [...BLE_NAMES.map(n => ({namePrefix: n})), ...opt.map(s => ({services: [s]}))], optionalServices: opt});
     } catch (e) { if (e.name === 'NotFoundError') return false; throw e; }
-    let svc;
-    try { svc = await (await dev.gatt.connect()).getPrimaryService(BLE_SVC); }
-    catch (e) { try { dev.gatt.disconnect(); } catch {} const er = new Error(t('bleNoSvcBody')); er.title = t('bleNoSvc'); throw er; }
-    // 特性は性質（NOTIFY／WRITE）で探す。見つからなければ一般的な割り当て（FFF1／FFF2）
+    let svc, def;
+    try {
+      const server = await dev.gatt.connect();
+      for (const d of BLE_SERVICES) { svc = await server.getPrimaryService(d.svc).catch(() => null); if (svc) { def = d; break; } }
+    } catch {}
+    if (!svc) { try { dev.gatt.disconnect(); } catch {} const er = new Error(t('bleNoSvcBody')); er.title = t('bleNoSvc'); throw er; }
+    // 特性は決まった割り当てを優先し、なければ性質（NOTIFY／WRITE）で探す
     const chars = await svc.getCharacteristics().catch(() => []);
-    let rx = chars.find(c => c.properties.notify) || await svc.getCharacteristic(BLE_NOTIFY).catch(() => null);
-    let tx = chars.find(c => c !== rx && (c.properties.write || c.properties.writeWithoutResponse))
-      || chars.find(c => c.properties.write || c.properties.writeWithoutResponse) || await svc.getCharacteristic(BLE_WRITE).catch(() => null);
+    const canW = c => c.properties.write || c.properties.writeWithoutResponse;
+    let rx = await svc.getCharacteristic(def.notify).catch(() => null);
+    if (!rx || !rx.properties.notify) rx = chars.find(c => c.properties.notify) || null;
+    let tx = await svc.getCharacteristic(def.write).catch(() => null);
+    if (!tx || !canW(tx)) tx = chars.find(c => c !== rx && canW(c)) || chars.find(canW) || null;
     if (!rx || !tx) { try { dev.gatt.disconnect(); } catch {} const er = new Error(t('bleNoSvcBody')); er.title = t('bleNoSvc'); throw er; }
     const dec = new TextDecoder();
     const onData = e => {
@@ -150,7 +164,7 @@ const Proffie = {
       if (this.ble && this.ble.dev === dev) { this.port = null; this.ble = null; this.kind = null; this.onChange(); this.onLost(); }
     };
     dev.addEventListener('gattserverdisconnected', onGone);
-    this.ble = {dev, rx, tx, onData, onGone, withResp: !!tx.properties.write};
+    this.ble = {dev, rx, tx, onData, onGone, withResp: !!tx.properties.write, module: def.name};
     this.kind = 'ble'; this.port = {ble: true, name: dev.name || 'Bluetooth'}; this.buf = '';
     this._bleQ = Promise.resolve(); this._qChain = Promise.resolve();
     // モジュールはスリープ中に受け取った最初のデータを捨てるので、空の改行で起こしてから使う

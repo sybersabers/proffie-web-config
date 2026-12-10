@@ -738,7 +738,7 @@ const App = {
     const on = Proffie.connected;
     $('connDot').classList.toggle('on', on);
     $('connLabel').textContent = on ? t('connected') + (Proffie.isBle ? ` · BLE` : ' · USB') : t('notConnected');
-    $('connLabel').title = on && Proffie.isBle ? Proffie.deviceName : '';
+    $('connLabel').title = on && Proffie.isBle ? `${Proffie.deviceName}${Proffie.ble && Proffie.ble.module ? ' / ' + Proffie.ble.module : ''}` : '';
     this.renderSig();
     $('btnConnect').hidden = on || !this.data; $('btnDisconnect').hidden = !on;
     $('btnDisconnect').disabled = this.busy;
