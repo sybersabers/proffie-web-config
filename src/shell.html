@@ -46,6 +46,14 @@
   .logo span{font-family:var(--disp);font-weight:700;font-size:16px;letter-spacing:.08em;text-transform:uppercase;color:#fff}
   .hsp{flex:1}
   .conn{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
+  .sig{display:inline-flex;align-items:flex-end;gap:2px;height:14px;cursor:help}
+  .sig i{display:block;width:3px;background:rgba(55,226,255,.18)}
+  .sig i:nth-child(1){height:25%} .sig i:nth-child(2){height:50%} .sig i:nth-child(3){height:75%} .sig i:nth-child(4){height:100%}
+  .sig.lv1 i:nth-child(-n+1),.sig.lv2 i:nth-child(-n+2),.sig.lv3 i:nth-child(-n+3),.sig.lv4 i{background:var(--accent);box-shadow:0 0 4px rgba(55,226,255,.6)}
+  .sig.lv1 i:nth-child(1){background:var(--warn);box-shadow:0 0 4px rgba(255,154,60,.7)}
+  .sig.lv0 i{animation:sigwait 1.2s infinite} .sig.lv0 i:nth-child(2){animation-delay:.15s} .sig.lv0 i:nth-child(3){animation-delay:.3s} .sig.lv0 i:nth-child(4){animation-delay:.45s}
+  @keyframes sigwait{50%{background:rgba(55,226,255,.55)}}
+  @media (prefers-reduced-motion:reduce){.sig.lv0 i{animation:none}}
   .dot{width:8px;height:8px;border-radius:50%;background:#3d5566}
   .dot.on{background:var(--accent);box-shadow:0 0 10px var(--accent);animation:pulse 1.8s ease-in-out infinite}
   @keyframes pulse{50%{opacity:.4}}
@@ -412,7 +420,7 @@
   <span class="hsp"></span>
   <label class="chk" id="advLabel" hidden><input type="checkbox" id="advToggle"><span data-t="advanced"></span></label>
   <select id="langSel" aria-label="Language"><option value="ja">日本語</option><option value="en">English</option></select>
-  <div class="conn"><span class="dot" id="connDot"></span><span id="connLabel"></span></div>
+  <div class="conn"><span class="dot" id="connDot"></span><span id="connLabel"></span><span class="sig" id="sig" hidden><i></i><i></i><i></i><i></i></span></div>
   <button class="btn primary" id="btnConnect" data-t="connect"></button>
   <button class="btn" id="btnDisconnect" data-t="disconnect" hidden></button>
 </div></header>

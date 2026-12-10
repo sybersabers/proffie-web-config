@@ -4,6 +4,8 @@ const SHOW_FX_SELECT = false;
 /* =====================================================================
  * アプリ本体
  * ===================================================================== */
+/** アンテナ表示のしきい値（返事までの ms）：4本／3本／2本 の上限 */
+const SIG_MS = [250, 500, 1000];
 const BT_ICON = '<svg width="13" height="16" viewBox="0 0 13 20" aria-hidden="true" style="vertical-align:-3px"><path d="M1 5.5l10 9-5 4.5V1l5 4.5-10 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 const App = {
   data: null, raw: [], busy: false, tab: 'presets', sel: 0, checked: new Set(), descCache: {},
@@ -242,15 +244,40 @@ const App = {
       store.set(this.descKey, this.descCache);
     }
   },
+  /** バッテリーを定期的に読む。BLE のときは 10 秒ごとにして、返事の速さから通信の調子（アンテナ表示）も出す */
   startBattery(){
     clearInterval(this.batTimer);
-    this.batTimer = setInterval(async () => {
+    this.sig = [];
+    const ble = Proffie.isBle;
+    const tick = async () => {
       if (!this.live || this.busy) return;
       try {
-        const v = PP.number(await Proffie.run(() => Proffie.query('battery_voltage', {timeoutMs: 2000})));
+        const t0 = performance.now();
+        const r = await Proffie.run(() => Proffie.query('battery_voltage', {timeoutMs: ble ? 4000 : 2000, exact: true}));
+        if (ble) this.pushSig(r.timedOut ? null : performance.now() - t0);
+        const v = PP.number(r);
         if (v != null && this.data) { this.data.battery = v; Batt.push(v); const el = $('batVal'); if (el) el.innerHTML = battHtml(); }
       } catch {}
-    }, 15000);
+    };
+    this.batTimer = setInterval(tick, ble ? 10000 : 15000);
+    if (ble) tick();
+    this.renderSig();
+  },
+  /** 返事までの時間（ms、届かなければ null）を記録。直近3回で判定 */
+  pushSig(ms){ this.sig = [...(this.sig || []), ms].slice(-3); this.renderSig(); },
+  sigLevel(){
+    const s = this.sig || []; if (!s.length) return 0;
+    if (s[s.length - 1] == null || s.filter(x => x == null).length >= 2) return 1;
+    const ok = s.filter(x => x != null), avg = ok.reduce((a, b) => a + b, 0) / ok.length;
+    return avg < SIG_MS[0] ? 4 : avg < SIG_MS[1] ? 3 : avg < SIG_MS[2] ? 2 : 1;
+  },
+  renderSig(){
+    const el = $('sig'); if (!el) return;
+    const show = Proffie.isBle && Proffie.connected;
+    el.hidden = !show; if (!show) return;
+    const lv = this.sigLevel(), s = this.sig || [], last = s[s.length - 1];
+    el.className = 'sig lv' + lv;
+    el.title = !s.length ? t('sigWait') : last == null ? t('sigLost') : t('sigMs', {ms: Math.round(last)});
   },
 
   /* ---------------- 変更（共通） ---------------- */
@@ -712,6 +739,7 @@ const App = {
     $('connDot').classList.toggle('on', on);
     $('connLabel').textContent = on ? t('connected') + (Proffie.isBle ? ` · BLE` : ' · USB') : t('notConnected');
     $('connLabel').title = on && Proffie.isBle ? Proffie.deviceName : '';
+    this.renderSig();
     $('btnConnect').hidden = on || !this.data; $('btnDisconnect').hidden = !on;
     $('btnDisconnect').disabled = this.busy;
   },

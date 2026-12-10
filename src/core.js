@@ -232,11 +232,11 @@ const Proffie = {
     return this._queryUsb(cmd, opt);
   },
   /** BLE：-+=BEGIN_OUTPUT=+- 〜 -+=END_OUTPUT=+- を1回分の返答とする */
-  async _queryBle(cmd, {timeoutMs = 8000} = {}){
+  async _queryBle(cmd, {timeoutMs = 8000, exact = false} = {}){
     const BEGIN = '-+=BEGIN_OUTPUT=+-', END = '-+=END_OUTPUT=+-';
     const mark = this.buf.length;
     await this.write(`${cmd}\n`);
-    const start = Date.now(), limit = this.slow(timeoutMs);
+    const start = Date.now(), limit = exact ? timeoutMs : this.slow(timeoutMs);
     let text, timedOut = false;
     while (true) {
       if (!this.port) throw new Error(t('lost'));

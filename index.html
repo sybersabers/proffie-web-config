@@ -50,6 +50,14 @@
   .logo span{font-family:var(--disp);font-weight:700;font-size:16px;letter-spacing:.08em;text-transform:uppercase;color:#fff}
   .hsp{flex:1}
   .conn{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
+  .sig{display:inline-flex;align-items:flex-end;gap:2px;height:14px;cursor:help}
+  .sig i{display:block;width:3px;background:rgba(55,226,255,.18)}
+  .sig i:nth-child(1){height:25%} .sig i:nth-child(2){height:50%} .sig i:nth-child(3){height:75%} .sig i:nth-child(4){height:100%}
+  .sig.lv1 i:nth-child(-n+1),.sig.lv2 i:nth-child(-n+2),.sig.lv3 i:nth-child(-n+3),.sig.lv4 i{background:var(--accent);box-shadow:0 0 4px rgba(55,226,255,.6)}
+  .sig.lv1 i:nth-child(1){background:var(--warn);box-shadow:0 0 4px rgba(255,154,60,.7)}
+  .sig.lv0 i{animation:sigwait 1.2s infinite} .sig.lv0 i:nth-child(2){animation-delay:.15s} .sig.lv0 i:nth-child(3){animation-delay:.3s} .sig.lv0 i:nth-child(4){animation-delay:.45s}
+  @keyframes sigwait{50%{background:rgba(55,226,255,.55)}}
+  @media (prefers-reduced-motion:reduce){.sig.lv0 i{animation:none}}
   .dot{width:8px;height:8px;border-radius:50%;background:#3d5566}
   .dot.on{background:var(--accent);box-shadow:0 0 10px var(--accent);animation:pulse 1.8s ease-in-out infinite}
   @keyframes pulse{50%{opacity:.4}}
@@ -416,7 +424,7 @@
   <span class="hsp"></span>
   <label class="chk" id="advLabel" hidden><input type="checkbox" id="advToggle"><span data-t="advanced"></span></label>
   <select id="langSel" aria-label="Language"><option value="ja">日本語</option><option value="en">English</option></select>
-  <div class="conn"><span class="dot" id="connDot"></span><span id="connLabel"></span></div>
+  <div class="conn"><span class="dot" id="connDot"></span><span id="connLabel"></span><span class="sig" id="sig" hidden><i></i><i></i><i></i><i></i></span></div>
   <button class="btn primary" id="btnConnect" data-t="connect"></button>
   <button class="btn" id="btnDisconnect" data-t="disconnect" hidden></button>
 </div></header>
@@ -453,6 +461,7 @@ const LANG = {
 ja: {
   appTitle: 'Proffie Web Config',
   appSub: 'Proffieboard のセーバー設定をブラウザで', wTitle: 'LINK YOUR SABER', wSub: 'USB でつないで、そのまま設定',
+  sigWait: '通信の調子を確認中', sigLost: '返事が届きませんでした。セーバーに近づいてください', sigMs: '通信の調子：返事まで {ms} ms（10 秒ごとに更新）',
   connectBle: 'Bluetooth で接続', bleAll: '名前を変えた BLE モジュールを探す', bleOnlyNote: 'この端末では Bluetooth で接続できます。',
   bleLost: 'Bluetooth の接続が切れました', bleNoSvc: 'セーバーの BLE モジュールではないようです', bleNoSvcBody: '選んだデバイスに、セーバーとの通信用のサービス（0xFFF0）が見つかりませんでした。\nセーバー内の BLE モジュールを選んでいるか確認してください。',
   connect: 'セーバーに接続', disconnect: '切断', notConnected: '未接続', connected: '接続中',
@@ -587,6 +596,7 @@ ja: {
 en: {
   appTitle: 'Proffie Web Config',
   appSub: 'Configure your Proffieboard saber in the browser', wTitle: 'LINK YOUR SABER', wSub: 'Connect via USB and configure in your browser',
+  sigWait: 'Checking the link', sigLost: 'No reply. Move closer to the saber.', sigMs: 'Link quality: reply in {ms} ms (updated every 10 s)',
   connectBle: 'Connect via Bluetooth', bleAll: 'Find a BLE module with a custom name', bleOnlyNote: 'This device can connect via Bluetooth.',
   bleLost: 'Bluetooth connection lost', bleNoSvc: 'This does not look like the saber\'s BLE module', bleNoSvcBody: 'The selected device has no saber data service (0xFFF0).\nMake sure you picked the BLE module inside the saber.',
   connect: 'Connect saber', disconnect: 'Disconnect', notConnected: 'Not connected', connected: 'Connected',
@@ -1003,11 +1013,11 @@ const Proffie = {
     return this._queryUsb(cmd, opt);
   },
   /** BLE：-+=BEGIN_OUTPUT=+- 〜 -+=END_OUTPUT=+- を1回分の返答とする */
-  async _queryBle(cmd, {timeoutMs = 8000} = {}){
+  async _queryBle(cmd, {timeoutMs = 8000, exact = false} = {}){
     const BEGIN = '-+=BEGIN_OUTPUT=+-', END = '-+=END_OUTPUT=+-';
     const mark = this.buf.length;
     await this.write(`${cmd}\n`);
-    const start = Date.now(), limit = this.slow(timeoutMs);
+    const start = Date.now(), limit = exact ? timeoutMs : this.slow(timeoutMs);
     let text, timedOut = false;
     while (true) {
       if (!this.port) throw new Error(t('lost'));
@@ -1374,6 +1384,8 @@ const SHOW_FX_SELECT = false;
 /* =====================================================================
  * アプリ本体
  * ===================================================================== */
+/** アンテナ表示のしきい値（返事までの ms）：4本／3本／2本 の上限 */
+const SIG_MS = [250, 500, 1000];
 const BT_ICON = '<svg width="13" height="16" viewBox="0 0 13 20" aria-hidden="true" style="vertical-align:-3px"><path d="M1 5.5l10 9-5 4.5V1l5 4.5-10 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 const App = {
   data: null, raw: [], busy: false, tab: 'presets', sel: 0, checked: new Set(), descCache: {},
@@ -1612,15 +1624,40 @@ const App = {
       store.set(this.descKey, this.descCache);
     }
   },
+  /** バッテリーを定期的に読む。BLE のときは 10 秒ごとにして、返事の速さから通信の調子（アンテナ表示）も出す */
   startBattery(){
     clearInterval(this.batTimer);
-    this.batTimer = setInterval(async () => {
+    this.sig = [];
+    const ble = Proffie.isBle;
+    const tick = async () => {
       if (!this.live || this.busy) return;
       try {
-        const v = PP.number(await Proffie.run(() => Proffie.query('battery_voltage', {timeoutMs: 2000})));
+        const t0 = performance.now();
+        const r = await Proffie.run(() => Proffie.query('battery_voltage', {timeoutMs: ble ? 4000 : 2000, exact: true}));
+        if (ble) this.pushSig(r.timedOut ? null : performance.now() - t0);
+        const v = PP.number(r);
         if (v != null && this.data) { this.data.battery = v; Batt.push(v); const el = $('batVal'); if (el) el.innerHTML = battHtml(); }
       } catch {}
-    }, 15000);
+    };
+    this.batTimer = setInterval(tick, ble ? 10000 : 15000);
+    if (ble) tick();
+    this.renderSig();
+  },
+  /** 返事までの時間（ms、届かなければ null）を記録。直近3回で判定 */
+  pushSig(ms){ this.sig = [...(this.sig || []), ms].slice(-3); this.renderSig(); },
+  sigLevel(){
+    const s = this.sig || []; if (!s.length) return 0;
+    if (s[s.length - 1] == null || s.filter(x => x == null).length >= 2) return 1;
+    const ok = s.filter(x => x != null), avg = ok.reduce((a, b) => a + b, 0) / ok.length;
+    return avg < SIG_MS[0] ? 4 : avg < SIG_MS[1] ? 3 : avg < SIG_MS[2] ? 2 : 1;
+  },
+  renderSig(){
+    const el = $('sig'); if (!el) return;
+    const show = Proffie.isBle && Proffie.connected;
+    el.hidden = !show; if (!show) return;
+    const lv = this.sigLevel(), s = this.sig || [], last = s[s.length - 1];
+    el.className = 'sig lv' + lv;
+    el.title = !s.length ? t('sigWait') : last == null ? t('sigLost') : t('sigMs', {ms: Math.round(last)});
   },
 
   /* ---------------- 変更（共通） ---------------- */
@@ -2082,6 +2119,7 @@ const App = {
     $('connDot').classList.toggle('on', on);
     $('connLabel').textContent = on ? t('connected') + (Proffie.isBle ? ` · BLE` : ' · USB') : t('notConnected');
     $('connLabel').title = on && Proffie.isBle ? Proffie.deviceName : '';
+    this.renderSig();
     $('btnConnect').hidden = on || !this.data; $('btnDisconnect').hidden = !on;
     $('btnDisconnect').disabled = this.busy;
   },
