@@ -5,6 +5,8 @@ const LANG = {
 ja: {
   appTitle: 'Proffie Web Config',
   appSub: 'Proffieboard のセーバー設定をブラウザで', wTitle: 'LINK YOUR SABER', wSub: 'USB でつないで、そのまま設定',
+  connectBle: 'Bluetooth で接続', bleAll: '名前を変えた BLE モジュールを探す', bleOnlyNote: 'この端末では Bluetooth で接続できます。',
+  bleLost: 'Bluetooth の接続が切れました', bleNoSvc: 'セーバーの BLE モジュールではないようです', bleNoSvcBody: '選んだデバイスに、セーバーとの通信用のサービス（0xFFF0）が見つかりませんでした。\nセーバー内の BLE モジュールを選んでいるか確認してください。',
   connect: 'セーバーに接続', disconnect: '切断', notConnected: '未接続', connected: '接続中',
   advanced: '上級者モード',
   unsupported: 'このブラウザでは使えません',
@@ -137,6 +139,8 @@ ja: {
 en: {
   appTitle: 'Proffie Web Config',
   appSub: 'Configure your Proffieboard saber in the browser', wTitle: 'LINK YOUR SABER', wSub: 'Connect via USB and configure in your browser',
+  connectBle: 'Connect via Bluetooth', bleAll: 'Find a BLE module with a custom name', bleOnlyNote: 'This device can connect via Bluetooth.',
+  bleLost: 'Bluetooth connection lost', bleNoSvc: 'This does not look like the saber\'s BLE module', bleNoSvcBody: 'The selected device has no saber data service (0xFFF0).\nMake sure you picked the BLE module inside the saber.',
   connect: 'Connect saber', disconnect: 'Disconnect', notConnected: 'Not connected', connected: 'Connected',
   advanced: 'Advanced mode',
   unsupported: 'This browser is not supported',

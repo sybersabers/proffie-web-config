@@ -105,14 +105,60 @@ function battHtml(){
 }
 
 /* =====================================================================
- * セーバーとの通信（Web Serial）
- *   Proffieboard: VID 0x1209
- *   返答の終わりは「#目印」行のエコーで判定（ProffieOS は # で始まる行をそのまま返す）
+ * セーバーとの通信（USB = Web Serial／Bluetooth = Web Bluetooth）
+ *   USB：Proffieboard VID 0x1209。返答の終わりは「#目印」行のエコーで判定
+ *        （ProffieOS は # で始まる行を USB にそのまま返す）
+ *   BLE：TX/RX パッド（Serial3、#define ENABLE_SERIAL）につないだ BLE モジュール経由。
+ *        Serial3 の返答は -+=BEGIN_OUTPUT=+- 〜 -+=END_OUTPUT=+- で囲まれて届くので、それで区切る。
+ *        # 行は USB 側にしか返らないため BLE では使わない
  * ===================================================================== */
+const BLE_SVC = 0xFFF0, BLE_NOTIFY = 0xFFF1, BLE_WRITE = 0xFFF2, BLE_CHUNK = 20;
 const Proffie = {
   port: null, reader: null, writer: null, buf: '', readLoopDone: null, cancel: false, _seq: 0, _chain: Promise.resolve(),
-  onChange: () => {},
+  kind: null, ble: null, _bleQ: Promise.resolve(), _qChain: Promise.resolve(),
+  onChange: () => {}, onLost: () => {},
   get connected(){ return !!this.port; },
+  get isBle(){ return this.kind === 'ble'; },
+  /** BLE は遅いので待ち時間を長めに */
+  slow(ms){ return this.isBle ? Math.max(ms * 4, 15000) : ms; },
+
+  /** Bluetooth で接続。all=true なら名前で絞り込まずに全デバイスを表示 */
+  async connectBle(all = false){
+    let dev;
+    try {
+      dev = await navigator.bluetooth.requestDevice(all ? {acceptAllDevices: true, optionalServices: [BLE_SVC]}
+        : {filters: [{namePrefix: 'Feasycom'}, {services: [BLE_SVC]}], optionalServices: [BLE_SVC]});
+    } catch (e) { if (e.name === 'NotFoundError') return false; throw e; }
+    let svc;
+    try { svc = await (await dev.gatt.connect()).getPrimaryService(BLE_SVC); }
+    catch (e) { try { dev.gatt.disconnect(); } catch {} const er = new Error(t('bleNoSvcBody')); er.title = t('bleNoSvc'); throw er; }
+    // 特性は性質（NOTIFY／WRITE）で探す。見つからなければ一般的な割り当て（FFF1／FFF2）
+    const chars = await svc.getCharacteristics().catch(() => []);
+    let rx = chars.find(c => c.properties.notify) || await svc.getCharacteristic(BLE_NOTIFY).catch(() => null);
+    let tx = chars.find(c => c !== rx && (c.properties.write || c.properties.writeWithoutResponse))
+      || chars.find(c => c.properties.write || c.properties.writeWithoutResponse) || await svc.getCharacteristic(BLE_WRITE).catch(() => null);
+    if (!rx || !tx) { try { dev.gatt.disconnect(); } catch {} const er = new Error(t('bleNoSvcBody')); er.title = t('bleNoSvc'); throw er; }
+    const dec = new TextDecoder();
+    const onData = e => {
+      this.buf += dec.decode(e.target.value, {stream: true});
+      if (this._wake) { const w = this._wake; this._wake = null; w(); }
+    };
+    await rx.startNotifications();
+    rx.addEventListener('characteristicvaluechanged', onData);
+    const onGone = () => {
+      dev.removeEventListener('gattserverdisconnected', onGone);
+      if (this.ble && this.ble.dev === dev) { this.port = null; this.ble = null; this.kind = null; this.onChange(); this.onLost(); }
+    };
+    dev.addEventListener('gattserverdisconnected', onGone);
+    this.ble = {dev, rx, tx, onData, onGone, withResp: !!tx.properties.write};
+    this.kind = 'ble'; this.port = {ble: true, name: dev.name || 'Bluetooth'}; this.buf = '';
+    this._bleQ = Promise.resolve(); this._qChain = Promise.resolve();
+    // モジュールはスリープ中に受け取った最初のデータを捨てるので、空の改行で起こしてから使う
+    await this.write('\n'); await sleep(250); await this.settle(300);
+    this.onChange();
+    return true;
+  },
+  get deviceName(){ return this.port && this.port.name || ''; },
 
   async connect(){
     let port;
@@ -147,6 +193,12 @@ const Proffie = {
   },
   async disconnect(){
     const port = this.port; if (!port) return;
+    if (this.isBle) {
+      const b = this.ble; this.port = null; this.ble = null; this.kind = null;
+      if (b) { b.dev.removeEventListener('gattserverdisconnected', b.onGone); try { b.rx.removeEventListener('characteristicvaluechanged', b.onData); } catch {} try { b.dev.gatt.disconnect(); } catch {} }
+      this.onChange();
+      return;
+    }
     this.port = null;
     try { if (this.reader) await this.reader.cancel(); } catch {}
     try { await Promise.race([this.readLoopDone, sleep(1500)]); } catch {}   // 読み取りが止まらなくても先へ進む
@@ -156,13 +208,47 @@ const Proffie = {
     this.onChange();
   },
   async write(s){
+    if (this.isBle) {
+      const b = this.ble; if (!b) throw new Error(t('lost'));
+      const bytes = new TextEncoder().encode(s);
+      // 書き込みは必ず1つずつ（同時に書くと GATT エラーになる）。20 バイトずつに分ける
+      const job = this._bleQ.then(async () => {
+        for (let i = 0; i < bytes.length; i += BLE_CHUNK) {
+          const part = bytes.slice(i, i + BLE_CHUNK);
+          if (b.withResp) await b.tx.writeValueWithResponse(part); else await b.tx.writeValueWithoutResponse(part);
+        }
+      });
+      this._bleQ = job.catch(() => {});
+      return job;
+    }
     if (!this.writer) throw new Error(t('lost'));
     await this.writer.write(new TextEncoder().encode(s));
   },
   /** シリアルを使う処理を1つずつ順番に実行 */
   run(fn){ const p = this._chain.then(fn, fn); this._chain = p.catch(() => {}); return p; },
   /** コマンドを送り、直後に送った #目印 が返るまでを返答とする */
-  async query(cmd, {timeoutMs = 8000} = {}){
+  async query(cmd, opt = {}){
+    if (this.isBle) { const p = this._qChain.then(() => this._queryBle(cmd, opt)); this._qChain = p.catch(() => {}); return p; }
+    return this._queryUsb(cmd, opt);
+  },
+  /** BLE：-+=BEGIN_OUTPUT=+- 〜 -+=END_OUTPUT=+- を1回分の返答とする */
+  async _queryBle(cmd, {timeoutMs = 8000} = {}){
+    const BEGIN = '-+=BEGIN_OUTPUT=+-', END = '-+=END_OUTPUT=+-';
+    const mark = this.buf.length;
+    await this.write(`${cmd}\n`);
+    const start = Date.now(), limit = this.slow(timeoutMs);
+    let text, timedOut = false;
+    while (true) {
+      if (!this.port) throw new Error(t('lost'));
+      const b = this.buf.indexOf(BEGIN, mark), e = b >= 0 ? this.buf.indexOf(END, b) : -1;
+      if (e >= 0) { text = this.buf.slice(b + BEGIN.length, e); this.buf = this.buf.slice(e + END.length).replace(/^\r?\n/, ''); break; }
+      if (Date.now() - start > limit) { text = this.buf.slice(mark); this.buf = ''; timedOut = true; break; }
+      await Promise.race([new Promise(r => { this._wake = r; }), sleep(50)]);
+    }
+    text = text.replace(/\r/g, '').replace(/^\n/, '').replace(/^Style RAM = \d+\n?/gm, '');
+    return {text, whut: /^Whut\? :/m.test(text), timedOut};
+  },
+  async _queryUsb(cmd, {timeoutMs = 8000} = {}){
     const tag = `#PWC${(++this._seq).toString(36)}${Date.now().toString(36).slice(-4)}`;
     const mark = this.buf.length;
     await this.write(`${cmd}\n${tag}\n`);

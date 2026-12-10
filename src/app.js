@@ -4,6 +4,7 @@ const SHOW_FX_SELECT = false;
 /* =====================================================================
  * アプリ本体
  * ===================================================================== */
+const BT_ICON = '<svg width="13" height="16" viewBox="0 0 13 20" aria-hidden="true" style="vertical-align:-3px"><path d="M1 5.5l10 9-5 4.5V1l5 4.5-10 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 const App = {
   data: null, raw: [], busy: false, tab: 'presets', sel: 0, checked: new Set(), descCache: {},
   openDetails: new Set(), cfgOverride: null, pvBlade: 0, sheetPresets: true, backedUp: false, advanced: false, form: null, dirty: false, linkBlades: true, volUnlocked: false, batTimer: null, live: false,
@@ -19,7 +20,7 @@ const App = {
     $('langSel').onchange = () => { lang = $('langSel').value; store.set('lang', lang); this.renderAll(); };
     $('advToggle').checked = this.advanced;
     $('advToggle').onchange = () => { this.advanced = $('advToggle').checked; store.set('advanced', this.advanced); this.renderAll(); };
-    $('btnConnect').onclick = () => this.connect();
+    $('btnConnect').onclick = () => this.connect(this.lastKind);
     $('btnDisconnect').onclick = () => Proffie.disconnect();
     $('dlgOk').onclick = () => $('dlg').close();
     $('mailLink').onclick = e => { e.preventDefault(); this.openMail(); };
@@ -27,6 +28,7 @@ const App = {
       const b = e.target.closest('.shr-link'); if (!b) return;
       try { await navigator.clipboard.writeText(b.dataset.copy); toast(t('shareCopied')); } catch { toast(t('error')); }
     });
+    Proffie.onLost = () => { this.live = false; clearInterval(this.batTimer); if (!this.rebooting) toast(t('bleLost')); };
     Proffie.onChange = () => { if (!Proffie.connected) { this.live = false; clearInterval(this.batTimer); } this.renderAll(); };
     window.addEventListener('beforeunload', e => { if (this.busy) { e.preventDefault(); e.returnValue = t('leaveWarn'); } });
     this.renderAll();
@@ -42,11 +44,21 @@ const App = {
     }
   },
 
-  async connect(){
+  /** kind：'usb'（既定）／'ble'／'bleAll'（名前で絞り込まずに探す） */
+  async connect(kind){
+    kind = kind || (this.hasSerial ? 'usb' : 'ble');
     try {
-      if (!(await Proffie.connect())) { this.openTrouble(); showDialog(t('noBoard'), t('noBoardBody')); return; }
+      const ok = kind === 'usb' ? await Proffie.connect() : await Proffie.connectBle(kind === 'bleAll');
+      if (!ok) { if (kind === 'usb') { this.openTrouble(); showDialog(t('noBoard'), t('noBoardBody')); } return; }
+      this.lastKind = kind === 'usb' ? 'usb' : 'ble';
       await this.readWithBoot();
     } catch (e) { this.bootEnd(false); this.openTrouble(); showDialog(e.title || t('error'), e.message); }
+  },
+  get hasSerial(){ return 'serial' in navigator; },
+  /** BLE は実機確認が終わるまで #ble を付けて開いたときだけ表示（一度開けばこのブラウザでは表示し続ける。#noble で解除） */
+  get hasBle(){
+    if (/noble/.test(location.hash)) store.set('ble', false); else if (/ble/.test(location.hash)) store.set('ble', true);
+    return 'bluetooth' in navigator && !!store.get('ble', false);
   },
   openTrouble(){ const d = $('trouble'); if (d) d.open = true;
   },
@@ -629,6 +641,13 @@ const App = {
   note(msg){ this.raw.push({cmd: '# ' + msg, text: '', whut: false, timedOut: false, at: Date.now()}); },
   /** reset を送って再接続する（1回分） */
   async resetOnce(){
+    if (Proffie.isBle) {
+      // BLE モジュールはセーバーの電源から動いているので、再起動中も接続は保たれる
+      try { await Proffie.write('reset\n'); } catch {}
+      await sleep(5000); if (!Proffie.connected) return false;
+      await Proffie.write('\n').catch(() => {}); await sleep(300); await Proffie.settle(500);
+      return Proffie.connected;
+    }
     try { await Proffie.write('reset\n'); } catch {}
     await sleep(400);
     await Proffie.disconnect().catch(() => {});
@@ -651,7 +670,8 @@ const App = {
       // ボードが SD を手放す（Unmounting SD Card）のを待ってから再起動する
       const mark = Proffie.buf.length, t0 = Date.now();
       await sleep(2000);
-      while (Date.now() - t0 < 15000 && !/Unmounting SD Card/i.test(Proffie.buf.slice(mark))) await sleep(200);
+      // （BLE では「Unmounting SD Card」は USB 側にしか出ないので待たない）
+      while (!Proffie.isBle && Date.now() - t0 < 15000 && !/Unmounting SD Card/i.test(Proffie.buf.slice(mark))) await sleep(200);
       this.note(`pre-reset wait ${Date.now() - t0}ms, unmount seen=${/Unmounting SD Card/i.test(Proffie.buf.slice(mark))}`);
       let connected = false, sd = false;
       for (let n = 1; n <= 3 && !sd; n++) {
@@ -690,15 +710,22 @@ const App = {
   renderHeader(){
     const on = Proffie.connected;
     $('connDot').classList.toggle('on', on);
-    $('connLabel').textContent = on ? t('connected') : t('notConnected');
+    $('connLabel').textContent = on ? t('connected') + (Proffie.isBle ? ` · BLE` : ' · USB') : t('notConnected');
+    $('connLabel').title = on && Proffie.isBle ? Proffie.deviceName : '';
     $('btnConnect').hidden = on || !this.data; $('btnDisconnect').hidden = !on;
     $('btnDisconnect').disabled = this.busy;
   },
 
   render(){
     const main = $('main');
-    if (!('serial' in navigator)) { main.innerHTML = `<section class="card warn-card"><h2>${t('unsupported')}</h2><p class="pre">${esc(t('unsupportedBody'))}</p></section>`; return; }
-    if (!this.data) { main.innerHTML = this.welcomeHtml(); const b = $('btnConnect2'); if (b) b.onclick = () => this.connect(); return; }
+    if (!this.hasSerial && !this.hasBle) { main.innerHTML = `<section class="card warn-card"><h2>${t('unsupported')}</h2><p class="pre">${esc(t('unsupportedBody'))}</p></section>`; return; }
+    if (!this.data) {
+      main.innerHTML = this.welcomeHtml();
+      const b = $('btnConnect2'); if (b) b.onclick = () => this.connect(this.hasSerial ? 'usb' : 'ble');
+      const bb = $('btnBle'); if (bb) bb.onclick = () => this.connect('ble');
+      const ba = $('btnBleAll'); if (ba) ba.onclick = e => { e.preventDefault(); this.connect('bleAll'); };
+      return;
+    }
     const d = this.data, tabs = [['presets', t('tabPresets')], ['settings', t('tabSettings')], ['controls', t('tabControls')], ['sd', t('tabSd')], ['backup', t('tabBackup')]];
     let h = '';
     if (!this.live) h += `<div class="banner">${esc(Proffie.connected ? t('needReboot') : t('lost'))} <button class="btn small" id="btnReconnect">${Proffie.connected ? t('reboot') : t('connect')}</button></div>`;
@@ -730,8 +757,10 @@ const App = {
             <text x="210" y="104" text-anchor="middle" font-family="PWC Mono, monospace" font-size="11" letter-spacing="2" fill="#7fa8bf">SCAN 0x1209</text>
             <text x="210" y="330" text-anchor="middle" font-family="PWC Mono, monospace" font-size="11" letter-spacing="2" fill="#7fa8bf">PROFFIEBOARD V2 / V3</text>
           </svg>
-          <button class="cta" id="btnConnect2">CONNECT</button>
+          <button class="cta" id="btnConnect2">${this.hasSerial ? 'CONNECT' : 'BLUETOOTH'}</button>
         </div>
+        ${this.hasSerial && this.hasBle ? `<div class="ble-row"><button class="btn ble-btn" id="btnBle">${BT_ICON} ${t('connectBle')}</button></div>` : ''}
+        ${this.hasBle ? `<p class="ble-note">${this.hasSerial ? '' : t('bleOnlyNote') + ' '}<a href="#" id="btnBleAll">${t('bleAll')}</a></p>` : ''}
         <p class="presented mono">PRESENTED BY <a href="${shopUrl()}" target="_blank" rel="noopener">${SHOP.name}</a></p>
       </div>
       <div class="w-right">
@@ -1012,7 +1041,7 @@ const App = {
     on('btnClearBk', () => { if (confirm(t('clearHistoryConfirm', {n: this.backups().length}))) { store.set('backups', []); toast(t('clearHistoryDone')); this.render(); } });
     on('btnReload', () => { this.note('button: reload'); this.read(); });
     on('btnReboot', () => { if (confirm(t('rebootConfirm'))) { this.note('button: reboot'); this.reboot(); } });
-    on('btnReconnect', () => Proffie.connected ? this.reboot() : this.connect());
+    on('btnReconnect', () => Proffie.connected ? this.reboot() : this.connect(this.lastKind));
     all('.tabs button', b => b.onclick = () => {
       if (this.tab === 'presets' && b.dataset.tab !== 'presets' && this.dirty && !confirm(t('confirmUnsaved'))) return;
       if (this.tab === 'presets' && b.dataset.tab !== 'presets') this.loadForm();

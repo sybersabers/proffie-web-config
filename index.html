@@ -337,6 +337,10 @@
   footer .f-small{font-size:11px;color:#6f93a8;gap:4px 18px}
   footer .f-small p+p::before{content:'·';margin-right:18px;color:#3d5a6b}
   footer .shop b{font-family:var(--disp);letter-spacing:.08em;color:#fff}
+  .ble-row{display:flex;justify-content:center;margin-top:-6px}
+  .ble-btn{display:inline-flex;align-items:center;gap:8px;letter-spacing:.06em}
+  .ble-note{margin:-10px 0 0;font-size:11.5px;color:#6f93a8;text-align:center}
+  .ble-note a{color:#9fc3d6}
   .presented{margin:0;font-size:10.5px;color:#6f93a8;text-align:center}
   .presented a{color:#9fc3d6;text-decoration:none;letter-spacing:.12em}
   .presented a:hover{color:var(--accent)}
@@ -449,6 +453,8 @@ const LANG = {
 ja: {
   appTitle: 'Proffie Web Config',
   appSub: 'Proffieboard のセーバー設定をブラウザで', wTitle: 'LINK YOUR SABER', wSub: 'USB でつないで、そのまま設定',
+  connectBle: 'Bluetooth で接続', bleAll: '名前を変えた BLE モジュールを探す', bleOnlyNote: 'この端末では Bluetooth で接続できます。',
+  bleLost: 'Bluetooth の接続が切れました', bleNoSvc: 'セーバーの BLE モジュールではないようです', bleNoSvcBody: '選んだデバイスに、セーバーとの通信用のサービス（0xFFF0）が見つかりませんでした。\nセーバー内の BLE モジュールを選んでいるか確認してください。',
   connect: 'セーバーに接続', disconnect: '切断', notConnected: '未接続', connected: '接続中',
   advanced: '上級者モード',
   unsupported: 'このブラウザでは使えません',
@@ -581,6 +587,8 @@ ja: {
 en: {
   appTitle: 'Proffie Web Config',
   appSub: 'Configure your Proffieboard saber in the browser', wTitle: 'LINK YOUR SABER', wSub: 'Connect via USB and configure in your browser',
+  connectBle: 'Connect via Bluetooth', bleAll: 'Find a BLE module with a custom name', bleOnlyNote: 'This device can connect via Bluetooth.',
+  bleLost: 'Bluetooth connection lost', bleNoSvc: 'This does not look like the saber\'s BLE module', bleNoSvcBody: 'The selected device has no saber data service (0xFFF0).\nMake sure you picked the BLE module inside the saber.',
   connect: 'Connect saber', disconnect: 'Disconnect', notConnected: 'Not connected', connected: 'Connected',
   advanced: 'Advanced mode',
   unsupported: 'This browser is not supported',
@@ -868,14 +876,60 @@ function battHtml(){
 }
 
 /* =====================================================================
- * セーバーとの通信（Web Serial）
- *   Proffieboard: VID 0x1209
- *   返答の終わりは「#目印」行のエコーで判定（ProffieOS は # で始まる行をそのまま返す）
+ * セーバーとの通信（USB = Web Serial／Bluetooth = Web Bluetooth）
+ *   USB：Proffieboard VID 0x1209。返答の終わりは「#目印」行のエコーで判定
+ *        （ProffieOS は # で始まる行を USB にそのまま返す）
+ *   BLE：TX/RX パッド（Serial3、#define ENABLE_SERIAL）につないだ BLE モジュール経由。
+ *        Serial3 の返答は -+=BEGIN_OUTPUT=+- 〜 -+=END_OUTPUT=+- で囲まれて届くので、それで区切る。
+ *        # 行は USB 側にしか返らないため BLE では使わない
  * ===================================================================== */
+const BLE_SVC = 0xFFF0, BLE_NOTIFY = 0xFFF1, BLE_WRITE = 0xFFF2, BLE_CHUNK = 20;
 const Proffie = {
   port: null, reader: null, writer: null, buf: '', readLoopDone: null, cancel: false, _seq: 0, _chain: Promise.resolve(),
-  onChange: () => {},
+  kind: null, ble: null, _bleQ: Promise.resolve(), _qChain: Promise.resolve(),
+  onChange: () => {}, onLost: () => {},
   get connected(){ return !!this.port; },
+  get isBle(){ return this.kind === 'ble'; },
+  /** BLE は遅いので待ち時間を長めに */
+  slow(ms){ return this.isBle ? Math.max(ms * 4, 15000) : ms; },
+
+  /** Bluetooth で接続。all=true なら名前で絞り込まずに全デバイスを表示 */
+  async connectBle(all = false){
+    let dev;
+    try {
+      dev = await navigator.bluetooth.requestDevice(all ? {acceptAllDevices: true, optionalServices: [BLE_SVC]}
+        : {filters: [{namePrefix: 'Feasycom'}, {services: [BLE_SVC]}], optionalServices: [BLE_SVC]});
+    } catch (e) { if (e.name === 'NotFoundError') return false; throw e; }
+    let svc;
+    try { svc = await (await dev.gatt.connect()).getPrimaryService(BLE_SVC); }
+    catch (e) { try { dev.gatt.disconnect(); } catch {} const er = new Error(t('bleNoSvcBody')); er.title = t('bleNoSvc'); throw er; }
+    // 特性は性質（NOTIFY／WRITE）で探す。見つからなければ一般的な割り当て（FFF1／FFF2）
+    const chars = await svc.getCharacteristics().catch(() => []);
+    let rx = chars.find(c => c.properties.notify) || await svc.getCharacteristic(BLE_NOTIFY).catch(() => null);
+    let tx = chars.find(c => c !== rx && (c.properties.write || c.properties.writeWithoutResponse))
+      || chars.find(c => c.properties.write || c.properties.writeWithoutResponse) || await svc.getCharacteristic(BLE_WRITE).catch(() => null);
+    if (!rx || !tx) { try { dev.gatt.disconnect(); } catch {} const er = new Error(t('bleNoSvcBody')); er.title = t('bleNoSvc'); throw er; }
+    const dec = new TextDecoder();
+    const onData = e => {
+      this.buf += dec.decode(e.target.value, {stream: true});
+      if (this._wake) { const w = this._wake; this._wake = null; w(); }
+    };
+    await rx.startNotifications();
+    rx.addEventListener('characteristicvaluechanged', onData);
+    const onGone = () => {
+      dev.removeEventListener('gattserverdisconnected', onGone);
+      if (this.ble && this.ble.dev === dev) { this.port = null; this.ble = null; this.kind = null; this.onChange(); this.onLost(); }
+    };
+    dev.addEventListener('gattserverdisconnected', onGone);
+    this.ble = {dev, rx, tx, onData, onGone, withResp: !!tx.properties.write};
+    this.kind = 'ble'; this.port = {ble: true, name: dev.name || 'Bluetooth'}; this.buf = '';
+    this._bleQ = Promise.resolve(); this._qChain = Promise.resolve();
+    // モジュールはスリープ中に受け取った最初のデータを捨てるので、空の改行で起こしてから使う
+    await this.write('\n'); await sleep(250); await this.settle(300);
+    this.onChange();
+    return true;
+  },
+  get deviceName(){ return this.port && this.port.name || ''; },
 
   async connect(){
     let port;
@@ -910,6 +964,12 @@ const Proffie = {
   },
   async disconnect(){
     const port = this.port; if (!port) return;
+    if (this.isBle) {
+      const b = this.ble; this.port = null; this.ble = null; this.kind = null;
+      if (b) { b.dev.removeEventListener('gattserverdisconnected', b.onGone); try { b.rx.removeEventListener('characteristicvaluechanged', b.onData); } catch {} try { b.dev.gatt.disconnect(); } catch {} }
+      this.onChange();
+      return;
+    }
     this.port = null;
     try { if (this.reader) await this.reader.cancel(); } catch {}
     try { await Promise.race([this.readLoopDone, sleep(1500)]); } catch {}   // 読み取りが止まらなくても先へ進む
@@ -919,13 +979,47 @@ const Proffie = {
     this.onChange();
   },
   async write(s){
+    if (this.isBle) {
+      const b = this.ble; if (!b) throw new Error(t('lost'));
+      const bytes = new TextEncoder().encode(s);
+      // 書き込みは必ず1つずつ（同時に書くと GATT エラーになる）。20 バイトずつに分ける
+      const job = this._bleQ.then(async () => {
+        for (let i = 0; i < bytes.length; i += BLE_CHUNK) {
+          const part = bytes.slice(i, i + BLE_CHUNK);
+          if (b.withResp) await b.tx.writeValueWithResponse(part); else await b.tx.writeValueWithoutResponse(part);
+        }
+      });
+      this._bleQ = job.catch(() => {});
+      return job;
+    }
     if (!this.writer) throw new Error(t('lost'));
     await this.writer.write(new TextEncoder().encode(s));
   },
   /** シリアルを使う処理を1つずつ順番に実行 */
   run(fn){ const p = this._chain.then(fn, fn); this._chain = p.catch(() => {}); return p; },
   /** コマンドを送り、直後に送った #目印 が返るまでを返答とする */
-  async query(cmd, {timeoutMs = 8000} = {}){
+  async query(cmd, opt = {}){
+    if (this.isBle) { const p = this._qChain.then(() => this._queryBle(cmd, opt)); this._qChain = p.catch(() => {}); return p; }
+    return this._queryUsb(cmd, opt);
+  },
+  /** BLE：-+=BEGIN_OUTPUT=+- 〜 -+=END_OUTPUT=+- を1回分の返答とする */
+  async _queryBle(cmd, {timeoutMs = 8000} = {}){
+    const BEGIN = '-+=BEGIN_OUTPUT=+-', END = '-+=END_OUTPUT=+-';
+    const mark = this.buf.length;
+    await this.write(`${cmd}\n`);
+    const start = Date.now(), limit = this.slow(timeoutMs);
+    let text, timedOut = false;
+    while (true) {
+      if (!this.port) throw new Error(t('lost'));
+      const b = this.buf.indexOf(BEGIN, mark), e = b >= 0 ? this.buf.indexOf(END, b) : -1;
+      if (e >= 0) { text = this.buf.slice(b + BEGIN.length, e); this.buf = this.buf.slice(e + END.length).replace(/^\r?\n/, ''); break; }
+      if (Date.now() - start > limit) { text = this.buf.slice(mark); this.buf = ''; timedOut = true; break; }
+      await Promise.race([new Promise(r => { this._wake = r; }), sleep(50)]);
+    }
+    text = text.replace(/\r/g, '').replace(/^\n/, '').replace(/^Style RAM = \d+\n?/gm, '');
+    return {text, whut: /^Whut\? :/m.test(text), timedOut};
+  },
+  async _queryUsb(cmd, {timeoutMs = 8000} = {}){
     const tag = `#PWC${(++this._seq).toString(36)}${Date.now().toString(36).slice(-4)}`;
     const mark = this.buf.length;
     await this.write(`${cmd}\n${tag}\n`);
@@ -1280,6 +1374,7 @@ const SHOW_FX_SELECT = false;
 /* =====================================================================
  * アプリ本体
  * ===================================================================== */
+const BT_ICON = '<svg width="13" height="16" viewBox="0 0 13 20" aria-hidden="true" style="vertical-align:-3px"><path d="M1 5.5l10 9-5 4.5V1l5 4.5-10 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 const App = {
   data: null, raw: [], busy: false, tab: 'presets', sel: 0, checked: new Set(), descCache: {},
   openDetails: new Set(), cfgOverride: null, pvBlade: 0, sheetPresets: true, backedUp: false, advanced: false, form: null, dirty: false, linkBlades: true, volUnlocked: false, batTimer: null, live: false,
@@ -1295,7 +1390,7 @@ const App = {
     $('langSel').onchange = () => { lang = $('langSel').value; store.set('lang', lang); this.renderAll(); };
     $('advToggle').checked = this.advanced;
     $('advToggle').onchange = () => { this.advanced = $('advToggle').checked; store.set('advanced', this.advanced); this.renderAll(); };
-    $('btnConnect').onclick = () => this.connect();
+    $('btnConnect').onclick = () => this.connect(this.lastKind);
     $('btnDisconnect').onclick = () => Proffie.disconnect();
     $('dlgOk').onclick = () => $('dlg').close();
     $('mailLink').onclick = e => { e.preventDefault(); this.openMail(); };
@@ -1303,6 +1398,7 @@ const App = {
       const b = e.target.closest('.shr-link'); if (!b) return;
       try { await navigator.clipboard.writeText(b.dataset.copy); toast(t('shareCopied')); } catch { toast(t('error')); }
     });
+    Proffie.onLost = () => { this.live = false; clearInterval(this.batTimer); if (!this.rebooting) toast(t('bleLost')); };
     Proffie.onChange = () => { if (!Proffie.connected) { this.live = false; clearInterval(this.batTimer); } this.renderAll(); };
     window.addEventListener('beforeunload', e => { if (this.busy) { e.preventDefault(); e.returnValue = t('leaveWarn'); } });
     this.renderAll();
@@ -1318,11 +1414,21 @@ const App = {
     }
   },
 
-  async connect(){
+  /** kind：'usb'（既定）／'ble'／'bleAll'（名前で絞り込まずに探す） */
+  async connect(kind){
+    kind = kind || (this.hasSerial ? 'usb' : 'ble');
     try {
-      if (!(await Proffie.connect())) { this.openTrouble(); showDialog(t('noBoard'), t('noBoardBody')); return; }
+      const ok = kind === 'usb' ? await Proffie.connect() : await Proffie.connectBle(kind === 'bleAll');
+      if (!ok) { if (kind === 'usb') { this.openTrouble(); showDialog(t('noBoard'), t('noBoardBody')); } return; }
+      this.lastKind = kind === 'usb' ? 'usb' : 'ble';
       await this.readWithBoot();
     } catch (e) { this.bootEnd(false); this.openTrouble(); showDialog(e.title || t('error'), e.message); }
+  },
+  get hasSerial(){ return 'serial' in navigator; },
+  /** BLE は実機確認が終わるまで #ble を付けて開いたときだけ表示（一度開けばこのブラウザでは表示し続ける。#noble で解除） */
+  get hasBle(){
+    if (/noble/.test(location.hash)) store.set('ble', false); else if (/ble/.test(location.hash)) store.set('ble', true);
+    return 'bluetooth' in navigator && !!store.get('ble', false);
   },
   openTrouble(){ const d = $('trouble'); if (d) d.open = true;
   },
@@ -1905,6 +2011,13 @@ const App = {
   note(msg){ this.raw.push({cmd: '# ' + msg, text: '', whut: false, timedOut: false, at: Date.now()}); },
   /** reset を送って再接続する（1回分） */
   async resetOnce(){
+    if (Proffie.isBle) {
+      // BLE モジュールはセーバーの電源から動いているので、再起動中も接続は保たれる
+      try { await Proffie.write('reset\n'); } catch {}
+      await sleep(5000); if (!Proffie.connected) return false;
+      await Proffie.write('\n').catch(() => {}); await sleep(300); await Proffie.settle(500);
+      return Proffie.connected;
+    }
     try { await Proffie.write('reset\n'); } catch {}
     await sleep(400);
     await Proffie.disconnect().catch(() => {});
@@ -1927,7 +2040,8 @@ const App = {
       // ボードが SD を手放す（Unmounting SD Card）のを待ってから再起動する
       const mark = Proffie.buf.length, t0 = Date.now();
       await sleep(2000);
-      while (Date.now() - t0 < 15000 && !/Unmounting SD Card/i.test(Proffie.buf.slice(mark))) await sleep(200);
+      // （BLE では「Unmounting SD Card」は USB 側にしか出ないので待たない）
+      while (!Proffie.isBle && Date.now() - t0 < 15000 && !/Unmounting SD Card/i.test(Proffie.buf.slice(mark))) await sleep(200);
       this.note(`pre-reset wait ${Date.now() - t0}ms, unmount seen=${/Unmounting SD Card/i.test(Proffie.buf.slice(mark))}`);
       let connected = false, sd = false;
       for (let n = 1; n <= 3 && !sd; n++) {
@@ -1966,15 +2080,22 @@ const App = {
   renderHeader(){
     const on = Proffie.connected;
     $('connDot').classList.toggle('on', on);
-    $('connLabel').textContent = on ? t('connected') : t('notConnected');
+    $('connLabel').textContent = on ? t('connected') + (Proffie.isBle ? ` · BLE` : ' · USB') : t('notConnected');
+    $('connLabel').title = on && Proffie.isBle ? Proffie.deviceName : '';
     $('btnConnect').hidden = on || !this.data; $('btnDisconnect').hidden = !on;
     $('btnDisconnect').disabled = this.busy;
   },
 
   render(){
     const main = $('main');
-    if (!('serial' in navigator)) { main.innerHTML = `<section class="card warn-card"><h2>${t('unsupported')}</h2><p class="pre">${esc(t('unsupportedBody'))}</p></section>`; return; }
-    if (!this.data) { main.innerHTML = this.welcomeHtml(); const b = $('btnConnect2'); if (b) b.onclick = () => this.connect(); return; }
+    if (!this.hasSerial && !this.hasBle) { main.innerHTML = `<section class="card warn-card"><h2>${t('unsupported')}</h2><p class="pre">${esc(t('unsupportedBody'))}</p></section>`; return; }
+    if (!this.data) {
+      main.innerHTML = this.welcomeHtml();
+      const b = $('btnConnect2'); if (b) b.onclick = () => this.connect(this.hasSerial ? 'usb' : 'ble');
+      const bb = $('btnBle'); if (bb) bb.onclick = () => this.connect('ble');
+      const ba = $('btnBleAll'); if (ba) ba.onclick = e => { e.preventDefault(); this.connect('bleAll'); };
+      return;
+    }
     const d = this.data, tabs = [['presets', t('tabPresets')], ['settings', t('tabSettings')], ['controls', t('tabControls')], ['sd', t('tabSd')], ['backup', t('tabBackup')]];
     let h = '';
     if (!this.live) h += `<div class="banner">${esc(Proffie.connected ? t('needReboot') : t('lost'))} <button class="btn small" id="btnReconnect">${Proffie.connected ? t('reboot') : t('connect')}</button></div>`;
@@ -2006,8 +2127,10 @@ const App = {
             <text x="210" y="104" text-anchor="middle" font-family="PWC Mono, monospace" font-size="11" letter-spacing="2" fill="#7fa8bf">SCAN 0x1209</text>
             <text x="210" y="330" text-anchor="middle" font-family="PWC Mono, monospace" font-size="11" letter-spacing="2" fill="#7fa8bf">PROFFIEBOARD V2 / V3</text>
           </svg>
-          <button class="cta" id="btnConnect2">CONNECT</button>
+          <button class="cta" id="btnConnect2">${this.hasSerial ? 'CONNECT' : 'BLUETOOTH'}</button>
         </div>
+        ${this.hasSerial && this.hasBle ? `<div class="ble-row"><button class="btn ble-btn" id="btnBle">${BT_ICON} ${t('connectBle')}</button></div>` : ''}
+        ${this.hasBle ? `<p class="ble-note">${this.hasSerial ? '' : t('bleOnlyNote') + ' '}<a href="#" id="btnBleAll">${t('bleAll')}</a></p>` : ''}
         <p class="presented mono">PRESENTED BY <a href="${shopUrl()}" target="_blank" rel="noopener">${SHOP.name}</a></p>
       </div>
       <div class="w-right">
@@ -2288,7 +2411,7 @@ const App = {
     on('btnClearBk', () => { if (confirm(t('clearHistoryConfirm', {n: this.backups().length}))) { store.set('backups', []); toast(t('clearHistoryDone')); this.render(); } });
     on('btnReload', () => { this.note('button: reload'); this.read(); });
     on('btnReboot', () => { if (confirm(t('rebootConfirm'))) { this.note('button: reboot'); this.reboot(); } });
-    on('btnReconnect', () => Proffie.connected ? this.reboot() : this.connect());
+    on('btnReconnect', () => Proffie.connected ? this.reboot() : this.connect(this.lastKind));
     all('.tabs button', b => b.onclick = () => {
       if (this.tab === 'presets' && b.dataset.tab !== 'presets' && this.dirty && !confirm(t('confirmUnsaved'))) return;
       if (this.tab === 'presets' && b.dataset.tab !== 'presets') this.loadForm();
