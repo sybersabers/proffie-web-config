@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Proffie Web Config について（特徴・使い方）</title>
+<meta name="description" content="Proffieboard のセーバー設定をブラウザで変更できる無料ツール Proffie Web Config の特徴と使い方。">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#03060b">
+<style>
+body{margin:0;background:#03060b}
+.ab-bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:12px 22px;background:rgba(3,6,11,.92);border-bottom:1px solid rgba(55,226,255,.18);backdrop-filter:blur(6px)}
+.ab-bar a.logo{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:700 15px/1 Arial,sans-serif;letter-spacing:.12em}
+.ab-bar a.go{margin-left:auto;color:#02121a;background:#37e2ff;text-decoration:none;font:700 13px/1 Arial,sans-serif;letter-spacing:.1em;padding:10px 18px}
+.ab-foot{max-width:1100px;margin:0 auto;padding:22px;color:#6f93a8;font:12px/1.7 Arial,sans-serif;text-align:center}
+.ab-foot a{color:#9fc3d6}
+.pwc-about{border-radius:0}
+</style></head><body>
+<div class="ab-bar"><a class="logo" href="/"><img src="/favicon.svg" width="26" height="26" alt="">PROFFIE WEB CONFIG</a><a class="go" href="/">ツールを開く</a></div>
+<style>
+.pwc-about{--c:#37e2ff;--o:#ff9a3c;--bg:#060d16;--panel:#0b1824;--line:rgba(55,226,255,.22);--tx:#d6e6ef;--mu:#8fb0c4;
+  background:var(--bg);color:var(--tx);font-family:"Helvetica Neue",Arial,"Hiragino Kaku Gothic ProN","Hiragino Sans",Meiryo,sans-serif;line-height:1.8;
+  padding:48px 22px 56px;border-radius:6px;max-width:1100px;margin:0 auto}
+.pwc-about *{box-sizing:border-box}
+.pwc-about h2,.pwc-about h3,.pwc-about p{margin:0}
+.pwc-about a{color:var(--c)}
+.pwc-about img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:4px}
+.pwc-kick{font-family:"Courier New",monospace;font-size:12px;letter-spacing:.2em;color:var(--c);text-transform:uppercase}
+.pwc-hero{text-align:center;max-width:860px;margin:0 auto 44px}
+.pwc-hero h2{font-size:clamp(28px,5vw,44px);line-height:1.2;letter-spacing:.06em;color:#fff;margin:10px 0 14px}
+.pwc-hero p.lead{font-size:17px;color:var(--tx)}
+.pwc-cta{display:inline-block;margin:24px 0 8px;padding:15px 36px;background:var(--c);color:#02121a !important;font-weight:700;letter-spacing:.14em;text-decoration:none;
+  clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))}
+.pwc-cta:hover{background:#86f0ff}
+.pwc-note{font-size:13px;color:var(--mu)}
+.pwc-shot{margin:26px auto 0;max-width:980px}
+.pwc-sec{margin:56px auto 0;max-width:980px}
+.pwc-sec>h3{font-size:24px;color:#fff;letter-spacing:.04em;margin:6px 0 18px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.pwc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.pwc-card{background:var(--panel);border:1px solid var(--line);padding:18px 18px 16px;border-radius:4px}
+.pwc-card b{display:block;color:#fff;font-size:16px;margin-bottom:6px}
+.pwc-card p{font-size:14px;color:var(--mu)}
+.pwc-card .n{font-family:"Courier New",monospace;color:var(--c);font-size:12px;letter-spacing:.15em}
+.pwc-steps{counter-reset:s;display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.pwc-steps li{counter-increment:s;display:flex;gap:16px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--c);padding:14px 16px;border-radius:0 4px 4px 0}
+.pwc-steps li::before{content:"0" counter(s);font-family:"Courier New",monospace;font-weight:700;color:var(--c);font-size:20px;line-height:1.4}
+.pwc-steps li span{font-size:15px}
+.pwc-feat{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:center;margin-top:34px}
+.pwc-feat:nth-child(even) .pwc-ft{order:2}
+.pwc-ft h4{font-size:19px;color:#fff;margin:4px 0 8px}
+.pwc-ft p{font-size:15px;color:var(--tx)}
+.pwc-ft ul{margin:10px 0 0;padding-left:1.2em;font-size:14px;color:var(--mu)}
+@media (max-width:760px){.pwc-feat{grid-template-columns:1fr}.pwc-feat:nth-child(even) .pwc-ft{order:0}}
+.pwc-table{width:100%;border-collapse:collapse;font-size:14px}
+.pwc-table th,.pwc-table td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top;color:var(--tx);font-size:14px}
+.pwc-table th{width:30%;color:var(--c);font-weight:600;background:rgba(55,226,255,.05)}
+.pwc-faq details{background:var(--panel);border:1px solid var(--line);border-radius:4px;margin-bottom:10px;padding:0 16px}
+.pwc-faq summary{cursor:pointer;padding:14px 0;font-weight:600;color:#fff;list-style:none}
+.pwc-faq summary::-webkit-details-marker{display:none}
+.pwc-faq summary::before{content:"Q. ";color:var(--c)}
+.pwc-faq details p{padding:0 0 14px;font-size:14px;color:var(--mu)}
+.pwc-warn{border:1px solid rgba(255,154,60,.45);background:rgba(255,154,60,.07);padding:14px 16px;border-radius:4px;font-size:14px;color:#ffd9b3}
+.pwc-end{text-align:center;margin-top:60px}
+</style>
+
+<div class="pwc-about">
+
+  <div class="pwc-hero">
+    <div class="pwc-kick">Free Web Tool // Proffieboard</div>
+    <h2>Proffie Web Config</h2>
+    <p class="lead">Proffieboard のセーバー設定を、ブラウザで。<br>パソコンと USB ケーブルだけで、プリセットの並べ替えや音量の変更ができる無料ツールです。</p>
+    <a class="pwc-cta" href="/">ツールを開く</a>
+    <p class="pwc-note">インストール不要・無料・登録不要　／　パソコン版 Google Chrome・Microsoft Edge 対応</p>
+    <div class="pwc-shot"><img src="pwc-top.jpg" alt="Proffie Web Config のトップ画面" loading="lazy" width="1440" height="900"></div>
+  </div>
+
+  <div class="pwc-sec">
+    <div class="pwc-kick">Features</div>
+    <h3>できること</h3>
+    <div class="pwc-grid">
+      <div class="pwc-card"><span class="n">01</span><b>プリセットの編集</b><p>並べ替え・名前の変更・複製・削除。フォントや BGM の付け替えもその場で。</p></div>
+      <div class="pwc-card"><span class="n">02</span><b>セーバーの設定</b><p>音量、クラッシュの感度、LED の明るさ、スイングオンなどのジェスチャー設定。</p></div>
+      <div class="pwc-card"><span class="n">03</span><b>操作表の自動作成</b><p>書き込まれている設定に合わせたボタン操作の一覧を表示。印刷や PDF 保存もできます。</p></div>
+      <div class="pwc-card"><span class="n">04</span><b>SD カードの速さチェック</b><p>音飛びやノイズの原因になる、SD カードの読み込み速度をセーバー自身が計測します。</p></div>
+      <div class="pwc-card"><span class="n">05</span><b>自動バックアップ</b><p>変更前の設定を自動で保存。書き込み直後の状態にもワンクリックで戻せます。</p></div>
+      <div class="pwc-card"><span class="n">06</span><b>インストール不要</b><p>ブラウザで開くだけ。Arduino IDE などのソフトは必要ありません。日本語・英語に対応。</p></div>
+    </div>
+  </div>
+
+  <div class="pwc-sec">
+    <div class="pwc-kick">How to use</div>
+    <h3>使い方</h3>
+    <ol class="pwc-steps">
+      <li><span>パソコン版の Google Chrome または Microsoft Edge で <a href="/">webconfig.sybersabers.com</a> を開く</span></li>
+      <li><span><b>データ通信対応</b>の USB ケーブルでセーバーとパソコンをつなぐ（Arduino IDE など、ほかの設定ツールは閉じておく）</span></li>
+      <li><span>「CONNECT」を押し、表示された一覧からセーバーを選んで「接続」</span></li>
+      <li><span>読み込みが終わると、プリセットや設定の画面が開きます。変更したら「変更を保存」で書き込み完了</span></li>
+    </ol>
+    <div class="pwc-shot" style="max-width:560px"><img src="pwc-loading.jpg" alt="接続中の読み込み画面" loading="lazy" width="720" height="210"></div>
+  </div>
+
+  <div class="pwc-sec">
+    <div class="pwc-kick">Screens</div>
+    <h3>画面の紹介</h3>
+
+    <div class="pwc-feat">
+      <div class="pwc-ft">
+        <div class="pwc-kick">01 // Presets</div>
+        <h4>プリセット</h4>
+        <p>プリセットの一覧をドラッグで並べ替え。選んだプリセットのブレードの色をプレビューで確認しながら、名前・フォント・BGM を変更できます。</p>
+        <ul><li>▶ ボタンでセーバー本体のプリセットを切り替え</li><li>点灯・クラッシュなどの動作をボタンで確認</li><li>LED が複数あるセーバーは LED ごとにプレビュー</li></ul>
+      </div>
+      <img src="pwc-presets.jpg" alt="プリセットの編集画面" loading="lazy" width="1440" height="900">
+    </div>
+
+    <div class="pwc-feat">
+      <div class="pwc-ft">
+        <div class="pwc-kick">02 // Settings</div>
+        <h4>セーバー設定</h4>
+        <p>クラッシュの感度や明るさ、ブレードの LED 数、スイングで点灯・ツイストで消灯などのジェスチャーを、まとめて変更できます。</p>
+        <ul><li>範囲外の値は自動で範囲内に修正</li><li>Fett263 のプロップに対応</li></ul>
+      </div>
+      <img src="pwc-settings.jpg" alt="セーバー設定の画面" loading="lazy" width="1440" height="900">
+    </div>
+
+    <div class="pwc-feat">
+      <div class="pwc-ft">
+        <div class="pwc-kick">03 // Controls</div>
+        <h4>操作表</h4>
+        <p>セーバーに書き込まれているボタン数・設定から、操作の一覧を自動で作ります。A4 用紙 1 枚に収まるので、印刷してセーバーと一緒に保管するのもおすすめです。</p>
+      </div>
+      <img src="pwc-controls.jpg" alt="操作表の画面" loading="lazy" width="1440" height="900">
+    </div>
+
+    <div class="pwc-feat">
+      <div class="pwc-ft">
+        <div class="pwc-kick">04 // SD Check</div>
+        <h4>SD カードの速さチェック</h4>
+        <p>セーバーが今のフォントの音声ファイルを読む速さを測り、「同時に鳴らせる音の数」で表示します。<b>15 以上</b>が推奨です。音飛びやノイズが気になるときに使ってみてください。</p>
+        <ul><li>BEST（15 以上）／ LOW（10〜15）／ BAD（10 未満）で判定</li><li>結果は SNS でシェアできます</li></ul>
+      </div>
+      <img src="pwc-sdcheck.jpg" alt="SDカードの速さチェックの画面" loading="lazy" width="1440" height="900">
+    </div>
+
+    <div class="pwc-feat">
+      <div class="pwc-ft">
+        <div class="pwc-kick">05 // Backup</div>
+        <h4>バックアップ</h4>
+        <p>設定を変える前の状態を、パソコンのブラウザ内に自動で保存します。ファイルとして書き出しておくこともできます。</p>
+        <ul><li>「書き込み直後の状態に戻す」でいつでも元通り</li><li>履歴はいつでも削除できます</li></ul>
+      </div>
+      <img src="pwc-backup.jpg" alt="バックアップの画面" loading="lazy" width="1440" height="867">
+    </div>
+  </div>
+
+  <div class="pwc-sec">
+    <div class="pwc-kick">Requirements</div>
+    <h3>対応環境</h3>
+    <table class="pwc-table">
+      <tr><th>パソコン</th><td>Windows／Mac／Chromebook</td></tr>
+      <tr><th>ブラウザ</th><td>Google Chrome、Microsoft Edge（パソコン版）<br><span class="pwc-note">Safari・Firefox・スマートフォンには対応していません</span></td></tr>
+      <tr><th>ボード</th><td>Proffieboard V2／V3（ProffieOS 8 で動作確認）</td></tr>
+      <tr><th>ケーブル</th><td>データ通信対応の USB ケーブル（充電専用ケーブルでは接続できません）</td></tr>
+      <tr><th>その他</th><td>config に <code>#define DISABLE_DIAGNOSTIC_COMMANDS</code> があるセーバーは接続できません</td></tr>
+    </table>
+  </div>
+
+  <div class="pwc-sec pwc-faq">
+    <div class="pwc-kick">FAQ</div>
+    <h3>よくある質問</h3>
+    <details><summary>無料で使えますか？</summary><p>はい、無料です。会員登録も必要ありません。</p></details>
+    <details><summary>セーバーの情報がインターネットに送られることはありますか？</summary><p>ありません。設定の読み込み・書き込みは、お使いのパソコンとセーバーの間だけで行われます。</p></details>
+    <details><summary>一覧にセーバーが出てきません</summary><p>充電専用の USB ケーブルを使っている可能性があります。データ通信対応のケーブルに替えるか、別の USB ポートで試してください。Arduino IDE などのツールが開いていると接続できないので、閉じてからもう一度お試しください。</p></details>
+    <details><summary>当店以外で購入したセーバーでも使えますか？</summary><p>Proffieboard を搭載したセーバーであれば、基本的にお使いいただけます。ただし config の内容によっては一部の機能が使えない場合があります。</p></details>
+    <details><summary>設定を間違えてしまいました</summary><p>「バックアップ」から変更前の状態に戻せます。「書き込み直後の状態に戻す」を使えば、購入時（書き込み時）の設定に戻ります。</p></details>
+  </div>
+
+  <div class="pwc-sec">
+    <div class="pwc-warn">本ツールは SYBER SABERS が提供する非公式ツールです。設定の変更はご自身の責任で行ってください。</div>
+  </div>
+
+  <div class="pwc-end">
+    <div class="pwc-kick">Link your saber</div>
+    <a class="pwc-cta" href="/">Proffie Web Config を開く</a>
+    <p class="pwc-note">ご不明な点は <a href="mailto:info@sybersabers.com">info@sybersabers.com</a> までお気軽にどうぞ。</p>
+  </div>
+
+</div>
+
+<div class="ab-foot">Made by <a href="https://sybersabers.com/?utm_source=webconfig&amp;utm_medium=referral&amp;utm_campaign=proffie_web_config" target="_blank" rel="noopener">SYBER SABERS</a> · © 2026 SYBER SABERS. All rights reserved.</div>
+</body></html>
