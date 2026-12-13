@@ -92,7 +92,7 @@ const App = {
   bootStart(){
     this.boot = {pct: 0};
     document.body.classList.add('booting');
-    $('bootFill').style.width = '0%'; $('bootPct').textContent = '0'; $('bootStep').textContent = 'LINK ESTABLISHED'; $('bootSub').textContent = '';
+    $('bootFill').style.width = '0%'; $('bootPct').textContent = '0'; $('bootStep').textContent = 'LINK ESTABLISHED'; $('bootSub').textContent = ''; $('bootMsg').textContent = '';
     const el = $('boot'); el.classList.remove('out'); el.classList.add('on');
   },
   /** 読み込みの段階 → 進み具合（%）と表示する英字 */
@@ -198,7 +198,7 @@ const App = {
   },
   async waitSd(maxMs = 120000){
     const t0 = Date.now();
-    let stop = null, triedOff = false;
+    let stop = null, triedOff = false, tries = 0;
     try {
       while (true) {
         const r = await this.q('list_fonts', {timeoutMs: 30000});
@@ -213,7 +213,11 @@ const App = {
           const e = new Error(t('sdMscBody')); e.title = t('sdMsc'); throw e;
         }
         if (!stop) stop = this.gauge(t('waitingSd'));
-        if (Date.now() - t0 > maxMs) { const e = new Error(t('sdBusyBody')); e.title = t('sdBusy'); throw e; }
+        // セーバーの返事をそのまま小さく表示（原因を調べやすくする）
+        const said = (r.text.split('\n').find(l => /Failed to mount|busy/i.test(l)) || '').trim();
+        tries++; const sec = Math.round((Date.now() - t0) / 1000);
+        const bm = $('bootMsg'); if (bm) bm.textContent = `${said}  [${tries} · ${sec}s]`;
+        if (Date.now() - t0 > maxMs) { const e = new Error(t('sdBusyBody') + (said ? `\n\n${t('boardSaid')}: ${said}` : '')); e.title = t('sdBusy'); throw e; }
         // 確認が続くと SD の初期化が終わらず回復しないため、間を十分にあける
         await sleep(12000);
       }

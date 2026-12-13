@@ -412,6 +412,7 @@
   .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:rgba(5,13,22,.97);border:1px solid var(--accent);color:#fff;padding:9px 20px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60;
     clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);box-shadow:0 0 20px rgba(55,226,255,.3)}
   .toast.show{opacity:1}
+  .boot-msg{margin-top:6px;font-size:11px;color:#ff9a3c;letter-spacing:.06em;min-height:1em;text-align:center}
 </style>
 </head>
 <body>
@@ -429,7 +430,7 @@
 <div class="progress" id="progress" hidden><div class="bar"><div id="progBar"></div></div><div class="lbl" id="progLabel"></div></div>
 
 <main id="main"></main>
-<div id="boot" aria-live="polite"><div class="boot-in"><div class="boot-bar"><span id="bootFill"></span><b id="bootPct">0</b></div><div class="boot-step mono" id="bootStep"></div><div class="boot-sub mono" id="bootSub"></div></div></div>
+<div id="boot" aria-live="polite"><div class="boot-in"><div class="boot-bar"><span id="bootFill"></span><b id="bootPct">0</b></div><div class="boot-step mono" id="bootStep"></div><div class="boot-msg mono" id="bootMsg"></div><div class="boot-sub mono" id="bootSub"></div></div></div>
 
 <footer>
   <div class="f-row">
