@@ -64,8 +64,9 @@ function shareHtml(text, cls = ''){
   return `<span class="share ${cls}">${a('x', `https://twitter.com/intent/tweet?text=${tx}&url=${u}&hashtags=${SHARE_TAG}`, 'X')}${a('fb', `https://www.facebook.com/sharer/sharer.php?u=${u}`, 'Facebook')}${a('line', `https://social-plugins.line.me/lineit/share?url=${u}&text=${tx}`, 'LINE')}<button class="shr shr-link" data-copy="${esc(text + ' #' + SHARE_TAG + ' ' + SITE_URL)}" title="${t('shareCopy')}" aria-label="${t('shareCopy')}">${SHARE_ICON.link}</button></span>`;
 }
 const SD_GOOD = 15, SD_OK = 10, SD_FULL = 25;
-/** ゲージ上の位置（%）。BAD 0〜10 を 40%、GOOD 10〜15 を 20%、BEST 15〜25 を 40%。25 以上は満タン */
-const sdPos = v => v >= SD_FULL ? 100 : v >= SD_GOOD ? 60 + (v - SD_GOOD) / (SD_FULL - SD_GOOD) * 40 : v >= SD_OK ? 40 + (v - SD_OK) / (SD_GOOD - SD_OK) * 20 : Math.max(0, v) / SD_OK * 40;
+/** 判定。25 以上は MAX */
+const sdLevel = v => v >= SD_FULL ? 'max' : v >= SD_GOOD ? 'good' : v >= SD_OK ? 'ok' : 'bad';
+const SD_LABEL = {max: 'MAX', good: 'BEST', ok: 'LOW', bad: 'BAD'};
 const VOL_SAFE = 1500, VOL_HARD = 3000;
 function volColor(v){
   // 色は上限ではなく音量の値で決める：〜1000 通常、1500 でオレンジ、3000 で赤

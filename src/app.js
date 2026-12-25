@@ -1004,42 +1004,48 @@ const App = {
   /* ---------------- SD チェック（ボードの sdtest を使う） ---------------- */
   sdHtml(){
     const r = this.sdResult, font = (this.data.presets[this.data.settings.preset] || {}).font || '';
-    let h = `<section class="card"><h3>${t('sdTitle')}</h3><p class="hint">${t('sdIntro')}</p>
-      <div class="row"><button class="btn primary" id="btnSdTest" ${this.live && !this.busy ? '' : 'disabled'}>${t('sdRun')}</button><span class="hint">${t('sdFont', {f: esc(font.split(';')[0])})}</span></div></section>`;
-    if (this.sdRunning) return h + `<section class="card sdres"><h3>${t('sdResult')}</h3>${this.sdGauge(null)}</section>`;
-    if (!r) return h;
-    if (r.unsupported) return h + `<section class="card"><p class="warn">${t('sdUnsupported')}</p></section>`;
-    const s = r.streams, lv = s >= SD_GOOD ? 'good' : s >= SD_OK ? 'ok' : 'bad';
-    h += `<section class="card sdres"><h3>${t('sdResult')}</h3>${this.sdGauge(s, lv)}
-      <div class="sdinfo">
-        <div class="sdverdict sd-${lv}">${t('sdV_' + lv)}</div>
-        <table class="kv"><tr><th>${t('sdSpeed')}</th><td>${Math.round(r.kbps).toLocaleString()} KB/s</td></tr>
-        ${r.minStreams != null ? `<tr><th>${t('sdWorst')}</th><td>${r.minStreams}</td></tr>` : ''}
+    const ok = r && !r.unsupported, s = ok ? r.streams : null, lv = ok ? sdLevel(s) : '';
+    const run = `<button class="btn primary" id="btnSdTest" ${this.live && !this.busy ? '' : 'disabled'}>${t(ok ? 'sdAgain' : 'sdRun')}</button>`;
+    const fontNote = `<span class="hint">${ok || this.sdRunning ? t('sdCell') : ''}${t('sdFont', {f: esc(font.split(';')[0])})}</span>`;
+    let h = `<section class="card sdcard ${ok ? 'lv-' + lv : ''}"><h3>${t('sdTitle')}</h3><p class="hint">${t('sdIntro')}</p>`;
+    if (r && r.unsupported) h += `<p class="warn">${t('sdUnsupported')}</p>`;
+    if (this.sdRunning || ok) h += this.sdMeter(s, lv, r);
+    h += `<div class="row sd-act">${this.sdRunning ? '' : run}${ok ? `<span class="sdshare"><b>${t('sdShare')}</b>${shareHtml(t('sdShareText', {s: s.toFixed(1), lv: SD_LABEL[lv]}))}</span>` : ''}${fontNote}</div>`;
+    if (ok && s < SD_GOOD) h += `<p>${lang === 'ja' ? recLink('sd', t('sdShop')).replace('class="reclink"', 'class="btn reclink"') : `<a class="btn" href="${shopUrl()}" target="_blank" rel="noopener">${t('sdShop')}</a>`}</p>`;
+    h += '</section>';
+    const list = store.get('sdHist', []);
+    const hist = list.length ? `<section class="card"><h3>${t('sdHist')}</h3><p class="hint">${t('sdHistHint')}</p><div class="tw"><table class="sdhist"><tr><th>${t('colAt')}</th><th>config</th><th>${t('colMemo')}</th><th class="r">${t('sdRes')}</th><th></th></tr>${list.map((x, i) =>
+      `<tr${i >= 5 && !this.showAllSd ? ' hidden' : ''}><td class="nowrap">${esc(x.at)}</td><td>${esc(x.config)}</td><td><input type="text" data-sdm="${i}" value="${esc(x.memo || '')}" placeholder="${t('sdMemoPh')}" aria-label="${t('colMemo')}" maxlength="60"></td><td class="r nowrap sdv-${sdLevel(x.s)}">${(+x.s).toFixed(1)} ${SD_LABEL[sdLevel(x.s)]}</td><td><button class="btn tiny" data-sdx="${i}" title="${t('sdHistDel')}" aria-label="${t('sdHistDel')}">✕</button></td></tr>`).join('')}</table></div>${list.length > 5 && !this.showAllSd ? `<button class="btn tiny" id="btnMoreSd">${t('showMoreBk', {n: list.length - 5})}</button>` : ''}</section>` : '';
+    const det = ok ? `<section class="card"><h3>${t('sdDetail')}</h3><table class="kv"><tr><th>${t('sdSpeed')}</th><td>${Math.round(r.kbps).toLocaleString()} KB/s</td></tr>
+        ${r.minStreams != null ? `<tr><th>${t('sdWorst')}</th><td>${t('sdNote', {n: r.minStreams >= 36 ? '36+' : r.minStreams})}</td></tr>` : ''}
         ${r.openMs != null ? `<tr><th>${t('sdOpen')}</th><td>${r.openMs.toFixed(1)} ms</td></tr>` : ''}
-        <tr><th>${t('sdFiles')}</th><td>${r.files}</td></tr></table>
-        <p class="hint">${t('sdGuide', {g: SD_GOOD, o: SD_OK})}</p>
-        <div class="sdshare"><b>${t('sdShare')}</b>${shareHtml(t('sdShareText', {s: s.toFixed(1), lv: {good: 'BEST', ok: 'LOW', bad: 'BAD'}[lv]}))}</div>
-        ${lv !== 'good' ? `<p>${lang === 'ja' ? recLink('sd', t('sdShop')).replace('class="reclink"', 'class="btn reclink"') : `<a class="btn" href="${shopUrl()}" target="_blank" rel="noopener">${t('sdShop')}</a>`}</p>` : ''}
-      </div></section>`;
-    return h;
+        <tr><th>${t('sdFiles')}</th><td>${r.files}</td></tr></table></section>` : '';
+    return h + (hist && det ? `<div class="sd-two">${hist}${det}</div>` : hist + det);
   },
-  /** 横ゲージ（BAD / GOOD / BEST の区間式）。s=null は計測中 */
-  sdGauge(s, lv){
-    const anim = s != null && this.sdAnim, max = s != null && s >= SD_FULL;
-    const stamp = s == null ? '' : `<span class="sdg-stamp sd-${lv}">${{good: 'BEST', ok: 'LOW', bad: 'BAD'}[lv]}</span>`;
-    return `<div class="sdg ${s == null ? 'running' : 'lv-' + lv} ${anim ? 'anim' : max ? 'done' : ''} ${max ? 'max' : ''}" style="--p:${s == null ? 0 : sdPos(s).toFixed(2)}%">
-      <div class="sdg-head"><span class="sdg-num" data-to="${s == null ? '' : s.toFixed(1)}">${s == null ? '--.-' : anim ? '0.0' : s.toFixed(1)}</span>
-        <span class="sdg-unit mono">STREAMS</span>${stamp}<span class="sdg-cap">${s == null ? t('sdRunning') + '…' : t('sdStreams')}</span></div>
-      <div class="sdg-track"><i class="z z-bad"></i><i class="z z-ok"></i><i class="z z-best"></i><div class="sdg-fill"></div><span class="sdg-max mono">MAX</span></div>
-      <div class="sdg-zones mono"><span class="zb">BAD</span><span class="zo">LOW</span><span class="zg">BEST</span></div>
-      <div class="sdg-scale mono"><span style="left:0">0</span><span style="left:40%">${SD_OK}</span><span style="left:60%">${SD_GOOD}</span><span style="left:100%">${SD_FULL}+</span></div></div>`;
+  /** 横ゲージ。1マス＝1音。25 までは固定の目盛り、25 を超えたら目盛りを結果の値まで広げ、超えた分を白くする（ゲージは常に満タン） */
+  sdMeter(s, lv, r){
+    const v = s == null ? 0 : this.sdAnim ? 0 : s, d = r && r.diff != null && Math.abs(r.diff) >= .5 ? (r.diff > 0 ? '＋' : '−') + Math.abs(r.diff).toFixed(1) : '';
+    return `<div class="sdm ${s == null ? 'running' : this.sdAnim ? 'counting' : ''} ${v >= SD_FULL ? 'over' : ''}" data-to="${s == null ? '' : s}" style="${this.sdVars(v)}">
+      <div class="sdm-head"><b class="sdm-n">${v.toFixed(1)}</b><div class="sdm-l"><span>${t('sdStreams')}</span><b class="sdm-r" data-lv="${lv || ''}">${s == null || this.sdAnim ? t('sdBusyL') : SD_LABEL[lv]}</b></div>
+        <div class="sdm-v" role="status"><b>${s == null ? t('sdRunning') : t('sdV_' + lv, {x: (s / SD_GOOD).toFixed(1)})}</b>${d ? `<span>${t('sdDiff', {d})}</span>` : ''}</div></div>
+      <div class="sdm-t"><i class="f"></i><i class="h"></i><i class="c"></i></div>
+      <div class="sdm-s"><span class="z">0</span><span class="p" style="left:var(--g10)">${SD_OK}</span><span class="p rec" style="left:var(--g15)"><b>${SD_GOOD}</b><br>${t('sdRec')}</span><span class="p m25">${SD_FULL}</span><span class="end">${v >= SD_FULL ? v.toFixed(1) : SD_FULL + '+'}</span></div>
+      <p class="hint">${t('sdGuide', {g: SD_GOOD})}</p></div>`;
+  },
+  sdVars(v){
+    const N = Math.max(SD_FULL, v), c = {max: 'accent', good: 'accent', ok: 'warn', bad: 'bad'}[sdLevel(v)], p = x => (x / N * 100).toFixed(3) + '%';
+    return `--c:var(--${c});--a:${p(Math.min(v, SD_FULL))};--m:${p(SD_FULL)};--w:${p(1)};--g10:${p(SD_OK)};--g15:${p(SD_GOOD)};--o25:${N > SD_FULL * 1.07 ? 1 : 0}`;
   },
   animateSd(){
-    const g = document.querySelector('.sdg.anim'); if (!g) return;
-    const num = g.querySelector('.sdg-num'), to = +num.dataset.to, dur = 1400, t0 = performance.now();
-    requestAnimationFrame(() => g.classList.add('go'));
-    const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
-      num.textContent = (to * e).toFixed(1); if (k < 1) requestAnimationFrame(step); else g.classList.add('done'); };
+    const g = document.querySelector('.sdm.counting'); if (!g) return;
+    const to = +g.dataset.to, dur = to >= SD_FULL ? 2100 : 1500, num = g.querySelector('.sdm-n'), end = g.querySelector('.end'), t0 = performance.now();
+    const step = now => {
+      const k = Math.max(0, Math.min(1, (now - t0) / dur)), v = k < 1 ? to * (1 - Math.pow(1 - k, 3)) : to;
+      g.style.cssText = this.sdVars(v); num.textContent = v.toFixed(1);
+      g.classList.toggle('over', v >= SD_FULL); end.textContent = v >= SD_FULL ? v.toFixed(1) : SD_FULL + '+';
+      if (k < 1) { requestAnimationFrame(step); return; }
+      g.classList.remove('counting'); g.classList.add('fresh'); const l = g.querySelector('.sdm-r'); l.textContent = SD_LABEL[l.dataset.lv];
+    };
     requestAnimationFrame(step);
   },
   async sdTest(){
@@ -1057,6 +1063,11 @@ const App = {
       let min = null;
       for (const l of lines) for (const c of l) { const v = val(c); if (min == null || v < min) min = v; }
       this.sdResult = {kbps: sp ? +sp[1] : 0, streams: sp ? +sp[2] : 0, openMs: op ? +op[1] / 1000 : null, minStreams: min, files: lines.length};
+      if (sp) {   // 計測履歴（このブラウザ内）。「前回より」は同じ config の直前の計測と比べる
+        const cfg = d.board.config.split('/').pop(), hist = store.get('sdHist', []), last = hist.find(x => x.config === cfg);
+        this.sdResult.diff = last ? this.sdResult.streams - last.s : null;
+        hist.unshift({at: fmtDate().slice(0, 16), config: cfg, s: this.sdResult.streams, memo: ''}); store.set('sdHist', hist.slice(0, 50));
+      }
       this.sdAnim = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     } catch (e) { showDialog(t('error'), e.message); }
     finally { this.sdRunning = false; this.setBusy(false); this.render(); }
@@ -1128,7 +1139,12 @@ const App = {
       }, 'onchange');
       on('btnCfgClr', () => { this.cfgOverride = null; this.render(); });
     }
-    if (this.tab === 'sd') { on('btnSdTest', () => this.sdTest()); if (this.sdAnim) { this.animateSd(); this.sdAnim = false; } }
+    if (this.tab === 'sd') {
+      on('btnSdTest', () => this.sdTest());
+      on('btnMoreSd', () => { this.showAllSd = true; this.render(); });
+      all('[data-sdm]', el => el.onchange = () => { const l = store.get('sdHist', []); if (l[+el.dataset.sdm]) { l[+el.dataset.sdm].memo = el.value.trim(); store.set('sdHist', l); } });
+      all('[data-sdx]', b => b.onclick = () => { const l = store.get('sdHist', []); l.splice(+b.dataset.sdx, 1); store.set('sdHist', l); this.render(); });
+      if (this.sdAnim) { this.animateSd(); this.sdAnim = false; } }
     if (this.tab === 'backup') {
       const list = this.backups();
       on('btnBackup', () => this.manualBackup());
