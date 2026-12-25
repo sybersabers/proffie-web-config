@@ -9,7 +9,7 @@ const SIG_MS = [250, 500, 1000];
 const BT_ICON = '<svg width="13" height="16" viewBox="0 0 13 20" aria-hidden="true" style="vertical-align:-3px"><path d="M1 5.5l10 9-5 4.5V1l5 4.5-10 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 const App = {
   data: null, raw: [], busy: false, tab: 'presets', sel: 0, checked: new Set(), descCache: {},
-  openDetails: new Set(), cfgOverride: null, pvBlade: 0, sheetPresets: true, backedUp: false, advanced: false, form: null, dirty: false, linkBlades: true, volUnlocked: false, batTimer: null, live: false,
+  openDetails: new Set(), cfgOverride: null, pvBlade: 0, sheetPresets: true, ctlQ: '', ctlF: '', backedUp: false, advanced: false, form: null, dirty: false, linkBlades: true, volUnlocked: false, batTimer: null, live: false,
 
   /* ---------------- 起動 ---------------- */
   init(){
@@ -964,21 +964,41 @@ const App = {
     const g = d.gestures || (o && o.gestures) || {swingon: 1, twistoff: 1, forcepush: 1, gestureon: 1};
     const J = lang === 'ja', k = buttons === 1 ? 'b1' : 'b2';
     const tbl = (list, title, w = 42) => `<table class="ctl"><colgroup><col style="width:${w}%"><col></colgroup><tr><th colspan="2">${title}</th></tr>${CTRL.rows(list, g, defs).map(r =>
-      `<tr><td>${J ? r[0] : r[1]}</td><td>${(J ? r[2] : r[3]).replace(/<small>(.*?)<\/small>/g, (m, x) => `<small>${x.replace(/／| \/ /g, '<br>')}</small>`).replace(/\b(PWR|AUX)\b/g, '<kbd>$1</kbd>')}</td></tr>`).join('')}</table>`;
+      `<tr data-f="${CTRL.tags(r)}" data-s="${esc(CTRL.norm([r[0], r[1], r[2], r[3]].join(' ')))}"><td>${J ? r[0] : r[1]}</td><td>${(J ? r[2] : r[3]).replace(/<small>(.*?)<\/small>/g, (m, x) => `<small>${x.replace(/／| \/ /g, '<br>')}</small>`).replace(/\b(PWR|AUX)\b/g, '<kbd class="$1">$1</kbd>')}</td></tr>`).join('')}</table>`;
     let h = `<div class="sheet-tools"><button class="btn primary" id="btnPrint">${t('printBtn')}</button><span class="hint">${t('pdfHint')}</span>
       <span class="hint">${o ? t('srcCfg', {f: esc(o.name)}) : t('srcStd')}${d.gestures ? P().s : ''}${d.gestures ? t('srcBoard') : ''}</span>
       ${this.advanced ? `<span class="sp"></span><button class="btn small" id="btnCfg">${t('loadCfg')}</button><input type="file" id="cfgFile" accept=".h,.txt" hidden>
         ${o ? `<button class="btn small" id="btnCfgClr">${t('clearCfg')}</button>` : ''}` : ''}</div>`;
+    const fs = buttons === 1 ? [['', 'cfAll'], ['btn', 'cfBtn'], ['motion', 'cfMotion']] : [['', 'cfAll'], ['PWR'], ['AUX'], ['motion', 'cfMotion']];
+    if (!fs.some(f => f[0] === this.ctlF)) this.ctlF = '';
+    h += `<div class="sheet-filter"><input type="search" id="ctlQ" value="${esc(this.ctlQ)}" placeholder="${t('ctlSearch')}" aria-label="${t('ctlSearch')}">
+      ${fs.map(([k2, n]) => `<button class="btn small ctlf${this.ctlF === k2 ? ' on' : ''}" data-cf="${k2}" aria-pressed="${this.ctlF === k2}">${n ? t(n) : k2}</button>`).join('')}<span class="hint" id="ctlNote" hidden>${t('ctlPrintAll')}</span></div>`;
     h += `<div class="sheet"><div class="sh-head"><div><b>${t('sheetTitle')}</b>　${esc(d.board.config.split('/').pop().replace(/\.h$/, ''))}</div>
         <div class="sh-meta">${t('buttonsN', {n: buttons})}${P().d}ProffieOS ${esc(d.board.version.replace(/^v/, ''))}${P().d}${t('made')} ${fmtDate().slice(0, 10)}</div></div>
       <p class="sh-legend">${t('legend')}</p>
       ${/fett263/i.test(d.board.prop) ? '' : `<p class="sh-warn">${t('notFett', {p: esc(d.board.prop)})}</p>`}
       ${g.gestureon === 0 ? `<p class="sh-warn">${t('gestOff')}</p>` : ''}
       ${o && o.name.replace(/\.h$/i, '').toLowerCase() !== d.board.config.split('/').pop().replace(/\.h$/i, '').toLowerCase() ? `<p class="sh-warn">${t('cfgMismatch', {f: esc(o.name), c: esc(d.board.config.split('/').pop())})}</p>` : ''}
-      <div class="sh-cols">${tbl(CTRL[k + 'off'], t('offTitle'))}${tbl(CTRL[k + 'on'], t('onTitle'))}</div>
+      <div class="sh-cols">${[['off', 'offTitle'], ['on', 'onTitle']].map(([a, b]) => `<div>${tbl(CTRL[k + a], t(b))}<p class="ctl-none" hidden>${t('ctlNone')}</p></div>`).join('')}</div>
       ${buttons !== 1 && g.powerlock ? `<p class="sh-warn">${t('plOnNote')}</p>` : ''}
       <div class="sh-battle">${tbl(CTRL[k + 'battle'], t('battleTitle'), 20.65)}<p>${t('battleNote')}</p></div></div>`;
     return h;
+  },
+
+  /** 操作表の絞り込み。行に印を付けて画面でだけ隠す（印刷には全部出る） */
+  filterControls(){
+    const q = CTRL.norm(this.ctlQ.trim()), f = this.ctlF;
+    document.querySelectorAll('.sheet table.ctl').forEach(tb => {
+      let n = 0;
+      tb.querySelectorAll('tr[data-s]').forEach(tr => {
+        const ok = (!f || tr.dataset.f.split(' ').includes(f)) && (!q || tr.dataset.s.includes(q));
+        tr.classList.toggle('fhide', !ok); if (ok) n++;
+      });
+      const bt = tb.closest('.sh-battle'); if (bt) bt.classList.toggle('fhide', !n);
+      const em = tb.parentElement.querySelector('.ctl-none'); if (em && !bt) em.hidden = !!n;
+    });
+    document.querySelectorAll('.ctlf').forEach(b => { const s = b.dataset.cf === f; b.classList.toggle('on', s); b.setAttribute('aria-pressed', s); });
+    $('ctlNote').hidden = !q && !f;
   },
 
   /* ---------------- SD チェック（ボードの sdtest を使う） ---------------- */
@@ -1096,6 +1116,9 @@ const App = {
     }
     if (this.tab === 'controls') {
       on('btnPrint', () => window.print());
+      on('ctlQ', e => { this.ctlQ = e.target.value; this.filterControls(); }, 'oninput');
+      all('.ctlf', b => b.onclick = () => { this.ctlF = b.dataset.cf; this.filterControls(); });
+      this.filterControls();
       on('btnCfg', () => $('cfgFile').click());
       on('cfgFile', async e => {
         const f = e.target.files[0]; e.target.value = ''; if (!f) return;

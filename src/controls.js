@@ -112,6 +112,15 @@ const CTRL = {
     };
   },
 
+  /** 絞り込み用の印。PWR／AUX／btn（ボタン）／motion。補足（small）の中は見ない */
+  tags(r){
+    const op = r[2].replace(/<small>.*?<\/small>/g, '');
+    return [/PWR/.test(op) && 'PWR', /AUX/.test(op) && 'AUX', /クリック|ホールド/.test(op) && 'btn',
+      /スイング|ツイスト|スラスト|スタブ|クラッシュ|回転|当てる|押し出す/.test(op) && 'motion'].filter(Boolean).join(' ');
+  },
+  /** 検索用：全角半角・大文字小文字・ひらがなカタカナの違いをならす */
+  norm: s => s.replace(/<[^>]*>/g, ' ').normalize('NFKC').toLowerCase().replace(/[\u3041-\u3096]/g, c => String.fromCharCode(c.charCodeAt(0) + 96)),
+
   /** 表示する行を条件で絞る */
   rows(list, g, d){
     // モーション点灯は1行にまとめ、有効なものだけ並べる

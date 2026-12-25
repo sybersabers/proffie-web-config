@@ -294,6 +294,12 @@
   /* 操作表 */
   .sheet-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
   .sheet-tools .sp{flex:1}
+  .sheet-filter{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .sheet-filter input{flex:0 1 300px;min-width:0;min-height:34px;padding:6px 10px;font:inherit;font-size:13px;color:var(--text);background:var(--panel2);border:1px solid var(--line2);color-scheme:dark}
+  .sheet-filter input::placeholder{color:var(--muted)}
+  .sheet-filter .btn.on{background:rgba(55,226,255,.22);color:#fff;border-color:var(--accent)}
+  .ctl-none{color:var(--muted);margin:10px}
+  @media screen{.fhide{display:none}}
   .sheet{position:relative;background:linear-gradient(180deg,rgba(13,30,42,.92),rgba(7,17,25,.94));color:#cfe3ee;border:1px solid rgba(55,226,255,.22);padding:22px 26px 24px;margin-bottom:16px;font-size:12.5px;line-height:1.5;
     clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px))}
   .sh-head{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid rgba(55,226,255,.35);padding-bottom:8px;margin-bottom:10px;gap:10px;flex-wrap:wrap}
@@ -313,6 +319,7 @@
   table.ctl td:first-child{font-weight:700;color:#fff}
   table.ctl small{color:var(--muted)}
   .sheet kbd{display:inline-block;font:700 10.5px/1.5 var(--mono);letter-spacing:.06em;padding:0 5px;margin:0 1px;color:var(--accent);background:rgba(55,226,255,.08);border:1px solid rgba(55,226,255,.45)}
+  .sheet kbd.AUX{color:#ffc58f;background:rgba(255,154,60,.08);border-color:rgba(255,154,60,.5)}
   .sh-battle{margin-top:18px}
   .sh-battle table.ctl th{color:#ffc58f;border-left-color:var(--warn);background:linear-gradient(90deg,rgba(255,154,60,.16),rgba(255,154,60,.03))}
   .sh-battle p{margin:6px 0 0;color:var(--muted);font-size:11.5px}
@@ -322,7 +329,7 @@
   @media print{
     @page{size:A4;margin:10mm}
     html,body{background:#fff !important}
-    header,footer,.board,.tabs,.sheet-tools,.notice,.banner,.progress,.toast,#status,#boot{display:none !important}
+    header,footer,.board,.tabs,.sheet-tools,.sheet-filter,.ctl-none,.notice,.banner,.progress,.toast,#status,#boot{display:none !important}
     .card,.card::before{clip-path:none !important;background:none !important}
     main{padding:0;max-width:none}
     .sheet{clip-path:none;background:#fff !important;color:#111;border:none;padding:0;margin:0}
@@ -330,7 +337,7 @@
     .sh-warn{background:#fff4d6;border:1px solid #e6c46a;color:#111}
     table.ctl th,.sh-battle table.ctl th{background:#1f2a37 !important;color:#fff;border-left:none}
     table.ctl td{border-bottom:1px solid #ddd;color:#111} table.ctl td:first-child{color:#111} table.ctl small{color:#666}
-    .sheet kbd{color:#111;background:none;border-color:#888}
+    .sheet kbd,.sheet kbd.AUX{color:#111;background:none;border-color:#888}
     .sheet{--shgap:12px} .sh-cols{grid-template-columns:1fr 1fr} .sheet{font-size:12.5px} .sh-head b{font-size:20px} .sh-legend{font-size:11.5px;margin-bottom:10px} table.ctl{font-size:12px} table.ctl th{font-size:13px;padding:6px 9px} table.ctl td{padding:6px 7px;line-height:1.45} table.ctl tr:hover td{background:none} table.ctl td:first-child{white-space:nowrap;font-size:11.5px;letter-spacing:-.02em} table.ctl small{font-size:10.5px} .sh-battle{margin-top:16px}
     .sheet2{break-before:page}
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}

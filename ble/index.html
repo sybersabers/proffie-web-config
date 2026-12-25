@@ -298,6 +298,12 @@
   /* 操作表 */
   .sheet-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
   .sheet-tools .sp{flex:1}
+  .sheet-filter{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .sheet-filter input{flex:0 1 300px;min-width:0;min-height:34px;padding:6px 10px;font:inherit;font-size:13px;color:var(--text);background:var(--panel2);border:1px solid var(--line2);color-scheme:dark}
+  .sheet-filter input::placeholder{color:var(--muted)}
+  .sheet-filter .btn.on{background:rgba(55,226,255,.22);color:#fff;border-color:var(--accent)}
+  .ctl-none{color:var(--muted);margin:10px}
+  @media screen{.fhide{display:none}}
   .sheet{position:relative;background:linear-gradient(180deg,rgba(13,30,42,.92),rgba(7,17,25,.94));color:#cfe3ee;border:1px solid rgba(55,226,255,.22);padding:22px 26px 24px;margin-bottom:16px;font-size:12.5px;line-height:1.5;
     clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px))}
   .sh-head{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid rgba(55,226,255,.35);padding-bottom:8px;margin-bottom:10px;gap:10px;flex-wrap:wrap}
@@ -317,6 +323,7 @@
   table.ctl td:first-child{font-weight:700;color:#fff}
   table.ctl small{color:var(--muted)}
   .sheet kbd{display:inline-block;font:700 10.5px/1.5 var(--mono);letter-spacing:.06em;padding:0 5px;margin:0 1px;color:var(--accent);background:rgba(55,226,255,.08);border:1px solid rgba(55,226,255,.45)}
+  .sheet kbd.AUX{color:#ffc58f;background:rgba(255,154,60,.08);border-color:rgba(255,154,60,.5)}
   .sh-battle{margin-top:18px}
   .sh-battle table.ctl th{color:#ffc58f;border-left-color:var(--warn);background:linear-gradient(90deg,rgba(255,154,60,.16),rgba(255,154,60,.03))}
   .sh-battle p{margin:6px 0 0;color:var(--muted);font-size:11.5px}
@@ -326,7 +333,7 @@
   @media print{
     @page{size:A4;margin:10mm}
     html,body{background:#fff !important}
-    header,footer,.board,.tabs,.sheet-tools,.notice,.banner,.progress,.toast,#status,#boot{display:none !important}
+    header,footer,.board,.tabs,.sheet-tools,.sheet-filter,.ctl-none,.notice,.banner,.progress,.toast,#status,#boot{display:none !important}
     .card,.card::before{clip-path:none !important;background:none !important}
     main{padding:0;max-width:none}
     .sheet{clip-path:none;background:#fff !important;color:#111;border:none;padding:0;margin:0}
@@ -334,7 +341,7 @@
     .sh-warn{background:#fff4d6;border:1px solid #e6c46a;color:#111}
     table.ctl th,.sh-battle table.ctl th{background:#1f2a37 !important;color:#fff;border-left:none}
     table.ctl td{border-bottom:1px solid #ddd;color:#111} table.ctl td:first-child{color:#111} table.ctl small{color:#666}
-    .sheet kbd{color:#111;background:none;border-color:#888}
+    .sheet kbd,.sheet kbd.AUX{color:#111;background:none;border-color:#888}
     .sheet{--shgap:12px} .sh-cols{grid-template-columns:1fr 1fr} .sheet{font-size:12.5px} .sh-head b{font-size:20px} .sh-legend{font-size:11.5px;margin-bottom:10px} table.ctl{font-size:12px} table.ctl th{font-size:13px;padding:6px 9px} table.ctl td{padding:6px 7px;line-height:1.45} table.ctl tr:hover td{background:none} table.ctl td:first-child{white-space:nowrap;font-size:11.5px;letter-spacing:-.02em} table.ctl small{font-size:10.5px} .sh-battle{margin-top:16px}
     .sheet2{break-before:page}
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -577,9 +584,10 @@ ja: {
   swingBattleShort: 'モーション点灯はバトルモードで始まります',
   printBtn: '🖨 印刷／PDF 保存', pdfHint: 'PDF で保存するときは、印刷画面の「送信先」で「PDF に保存」を選んでください', withPresets: 'プリセット一覧も付ける', loadCfg: 'config（.h）を読み込む', clearCfg: '標準に戻す',
   srcStd: 'ボタン操作：標準構成', srcCfg: 'ボタン操作：{f}', srcBoard: 'ジェスチャー：セーバーの設定を反映',
-  sheetTitle: '操作表', presetsList: 'プリセット一覧', made: '作成日', offTitle: 'ブレード OFF のとき', onTitle: 'ブレード ON のとき',
+  sheetTitle: '操作表', presetsList: 'プリセット一覧', made: '作成日', offTitle: 'ブレード消灯時', onTitle: 'ブレード点灯時',
   battleTitle: 'バトルモード', battleNote: 'ボタンを使わずにクラッシュやロックアップが出せるモード。意図しない接触でも発動します。',
   swingBattle: 'モーションで点灯すると、最初からバトルモードになります。',
+  ctlSearch: 'やりたいことで探す（例：音量）', cfAll: 'すべて', cfBtn: 'ボタン', cfMotion: 'モーション', ctlNone: '当てはまる操作はありません。', ctlPrintAll: '絞り込み中でも、印刷には全部の操作が入ります',
   legend: 'クリック＝短く押す／ロングクリック＝約1秒押して離す／ホールド＝押したまま',
   showMoreBk: '古いものを表示（{n} 件）', notFett: 'この操作表は Fett263 用です（このセーバー：{p}）', gestOff: '現在ジェスチャーは OFF です（「ジェスチャー ON／OFF」の操作で ON にするとスイングオンなどが使えます）',
   cfgBad: 'config から define を読み取れませんでした',
@@ -717,6 +725,7 @@ en: {
   sheetTitle: 'Controls', presetsList: 'Presets', made: 'Date', offTitle: 'Blade OFF', onTitle: 'Blade ON',
   battleTitle: 'Battle Mode', battleNote: 'Clash and lockup happen by motion, without buttons. Unintended contact also triggers them.',
   swingBattle: 'Motion ignition starts in Battle Mode.',
+  ctlSearch: 'Search actions (e.g. volume)', cfAll: 'All', cfBtn: 'Button', cfMotion: 'Motion', ctlNone: 'No matching controls.', ctlPrintAll: 'Printing always includes every control',
   legend: 'Click = short press / Long click = hold ~1 s and release / Hold = keep pressed',
   showMoreBk: 'Show older ({n})', notFett: 'This sheet is for the Fett263 prop (this saber: {p})', gestOff: 'Gestures are currently OFF (use "Gesture Sleep" to enable Swing On etc.)',
   cfgBad: 'Could not read defines from the config',
@@ -1391,6 +1400,15 @@ const CTRL = {
     };
   },
 
+  /** 絞り込み用の印。PWR／AUX／btn（ボタン）／motion。補足（small）の中は見ない */
+  tags(r){
+    const op = r[2].replace(/<small>.*?<\/small>/g, '');
+    return [/PWR/.test(op) && 'PWR', /AUX/.test(op) && 'AUX', /クリック|ホールド/.test(op) && 'btn',
+      /スイング|ツイスト|スラスト|スタブ|クラッシュ|回転|当てる|押し出す/.test(op) && 'motion'].filter(Boolean).join(' ');
+  },
+  /** 検索用：全角半角・大文字小文字・ひらがなカタカナの違いをならす */
+  norm: s => s.replace(/<[^>]*>/g, ' ').normalize('NFKC').toLowerCase().replace(/[\u3041-\u3096]/g, c => String.fromCharCode(c.charCodeAt(0) + 96)),
+
   /** 表示する行を条件で絞る */
   rows(list, g, d){
     // モーション点灯は1行にまとめ、有効なものだけ並べる
@@ -1420,7 +1438,7 @@ const SIG_MS = [250, 500, 1000];
 const BT_ICON = '<svg width="13" height="16" viewBox="0 0 13 20" aria-hidden="true" style="vertical-align:-3px"><path d="M1 5.5l10 9-5 4.5V1l5 4.5-10 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 const App = {
   data: null, raw: [], busy: false, tab: 'presets', sel: 0, checked: new Set(), descCache: {},
-  openDetails: new Set(), cfgOverride: null, pvBlade: 0, sheetPresets: true, backedUp: false, advanced: false, form: null, dirty: false, linkBlades: true, volUnlocked: false, batTimer: null, live: false,
+  openDetails: new Set(), cfgOverride: null, pvBlade: 0, sheetPresets: true, ctlQ: '', ctlF: '', backedUp: false, advanced: false, form: null, dirty: false, linkBlades: true, volUnlocked: false, batTimer: null, live: false,
 
   /* ---------------- 起動 ---------------- */
   init(){
@@ -2375,21 +2393,41 @@ const App = {
     const g = d.gestures || (o && o.gestures) || {swingon: 1, twistoff: 1, forcepush: 1, gestureon: 1};
     const J = lang === 'ja', k = buttons === 1 ? 'b1' : 'b2';
     const tbl = (list, title, w = 42) => `<table class="ctl"><colgroup><col style="width:${w}%"><col></colgroup><tr><th colspan="2">${title}</th></tr>${CTRL.rows(list, g, defs).map(r =>
-      `<tr><td>${J ? r[0] : r[1]}</td><td>${(J ? r[2] : r[3]).replace(/<small>(.*?)<\/small>/g, (m, x) => `<small>${x.replace(/／| \/ /g, '<br>')}</small>`).replace(/\b(PWR|AUX)\b/g, '<kbd>$1</kbd>')}</td></tr>`).join('')}</table>`;
+      `<tr data-f="${CTRL.tags(r)}" data-s="${esc(CTRL.norm([r[0], r[1], r[2], r[3]].join(' ')))}"><td>${J ? r[0] : r[1]}</td><td>${(J ? r[2] : r[3]).replace(/<small>(.*?)<\/small>/g, (m, x) => `<small>${x.replace(/／| \/ /g, '<br>')}</small>`).replace(/\b(PWR|AUX)\b/g, '<kbd class="$1">$1</kbd>')}</td></tr>`).join('')}</table>`;
     let h = `<div class="sheet-tools"><button class="btn primary" id="btnPrint">${t('printBtn')}</button><span class="hint">${t('pdfHint')}</span>
       <span class="hint">${o ? t('srcCfg', {f: esc(o.name)}) : t('srcStd')}${d.gestures ? P().s : ''}${d.gestures ? t('srcBoard') : ''}</span>
       ${this.advanced ? `<span class="sp"></span><button class="btn small" id="btnCfg">${t('loadCfg')}</button><input type="file" id="cfgFile" accept=".h,.txt" hidden>
         ${o ? `<button class="btn small" id="btnCfgClr">${t('clearCfg')}</button>` : ''}` : ''}</div>`;
+    const fs = buttons === 1 ? [['', 'cfAll'], ['btn', 'cfBtn'], ['motion', 'cfMotion']] : [['', 'cfAll'], ['PWR'], ['AUX'], ['motion', 'cfMotion']];
+    if (!fs.some(f => f[0] === this.ctlF)) this.ctlF = '';
+    h += `<div class="sheet-filter"><input type="search" id="ctlQ" value="${esc(this.ctlQ)}" placeholder="${t('ctlSearch')}" aria-label="${t('ctlSearch')}">
+      ${fs.map(([k2, n]) => `<button class="btn small ctlf${this.ctlF === k2 ? ' on' : ''}" data-cf="${k2}" aria-pressed="${this.ctlF === k2}">${n ? t(n) : k2}</button>`).join('')}<span class="hint" id="ctlNote" hidden>${t('ctlPrintAll')}</span></div>`;
     h += `<div class="sheet"><div class="sh-head"><div><b>${t('sheetTitle')}</b>　${esc(d.board.config.split('/').pop().replace(/\.h$/, ''))}</div>
         <div class="sh-meta">${t('buttonsN', {n: buttons})}${P().d}ProffieOS ${esc(d.board.version.replace(/^v/, ''))}${P().d}${t('made')} ${fmtDate().slice(0, 10)}</div></div>
       <p class="sh-legend">${t('legend')}</p>
       ${/fett263/i.test(d.board.prop) ? '' : `<p class="sh-warn">${t('notFett', {p: esc(d.board.prop)})}</p>`}
       ${g.gestureon === 0 ? `<p class="sh-warn">${t('gestOff')}</p>` : ''}
       ${o && o.name.replace(/\.h$/i, '').toLowerCase() !== d.board.config.split('/').pop().replace(/\.h$/i, '').toLowerCase() ? `<p class="sh-warn">${t('cfgMismatch', {f: esc(o.name), c: esc(d.board.config.split('/').pop())})}</p>` : ''}
-      <div class="sh-cols">${tbl(CTRL[k + 'off'], t('offTitle'))}${tbl(CTRL[k + 'on'], t('onTitle'))}</div>
+      <div class="sh-cols">${[['off', 'offTitle'], ['on', 'onTitle']].map(([a, b]) => `<div>${tbl(CTRL[k + a], t(b))}<p class="ctl-none" hidden>${t('ctlNone')}</p></div>`).join('')}</div>
       ${buttons !== 1 && g.powerlock ? `<p class="sh-warn">${t('plOnNote')}</p>` : ''}
       <div class="sh-battle">${tbl(CTRL[k + 'battle'], t('battleTitle'), 20.65)}<p>${t('battleNote')}</p></div></div>`;
     return h;
+  },
+
+  /** 操作表の絞り込み。行に印を付けて画面でだけ隠す（印刷には全部出る） */
+  filterControls(){
+    const q = CTRL.norm(this.ctlQ.trim()), f = this.ctlF;
+    document.querySelectorAll('.sheet table.ctl').forEach(tb => {
+      let n = 0;
+      tb.querySelectorAll('tr[data-s]').forEach(tr => {
+        const ok = (!f || tr.dataset.f.split(' ').includes(f)) && (!q || tr.dataset.s.includes(q));
+        tr.classList.toggle('fhide', !ok); if (ok) n++;
+      });
+      const bt = tb.closest('.sh-battle'); if (bt) bt.classList.toggle('fhide', !n);
+      const em = tb.parentElement.querySelector('.ctl-none'); if (em && !bt) em.hidden = !!n;
+    });
+    document.querySelectorAll('.ctlf').forEach(b => { const s = b.dataset.cf === f; b.classList.toggle('on', s); b.setAttribute('aria-pressed', s); });
+    $('ctlNote').hidden = !q && !f;
   },
 
   /* ---------------- SD チェック（ボードの sdtest を使う） ---------------- */
@@ -2507,6 +2545,9 @@ const App = {
     }
     if (this.tab === 'controls') {
       on('btnPrint', () => window.print());
+      on('ctlQ', e => { this.ctlQ = e.target.value; this.filterControls(); }, 'oninput');
+      all('.ctlf', b => b.onclick = () => { this.ctlF = b.dataset.cf; this.filterControls(); });
+      this.filterControls();
       on('btnCfg', () => $('cfgFile').click());
       on('cfgFile', async e => {
         const f = e.target.files[0]; e.target.value = ''; if (!f) return;
