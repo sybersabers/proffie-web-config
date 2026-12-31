@@ -15,3 +15,4 @@ python3 src/build.py
 | `preview.js` | ブレードのプレビュー |
 | `controls.js` | 操作表（Fett263） |
 | `app.js` | 画面と各機能 |
+| `guide.html` | 使い方ガイド（`/guide/` になる）。画面画像は `python3 test/guide_shots.py` で撮り直す |

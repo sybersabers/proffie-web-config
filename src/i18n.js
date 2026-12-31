@@ -3,7 +3,7 @@
  * ===================================================================== */
 const LANG = {
 ja: {
-  appTitle: 'Proffie Web Config',
+  appTitle: 'Proffie Web Config', guide: '使い方',
   appSub: 'Proffieboard のセーバー設定をブラウザで', wTitle: 'LINK YOUR SABER', wSub: 'USB でつないで、そのまま設定',
   sigWait: '通信の調子を確認中', sigLost: '返事が届きませんでした。セーバーに近づいてください', sigMs: '通信の調子：返事まで {ms} ms（10 秒ごとに更新）',
   wSubBle: 'Bluetooth でつないで、そのまま設定', useUsb: 'USB でつなぐ',
@@ -146,7 +146,7 @@ ja: {
   battleHint: '入り切りはセーバーのボタンで操作します',
 },
 en: {
-  appTitle: 'Proffie Web Config',
+  appTitle: 'Proffie Web Config', guide: 'User guide',
   appSub: 'Configure your Proffieboard saber in the browser', wTitle: 'LINK YOUR SABER', wSub: 'Connect via USB and configure in your browser',
   sigWait: 'Checking the link', sigLost: 'No reply. Move closer to the saber.', sigMs: 'Link quality: reply in {ms} ms (updated every 10 s)',
   wSubBle: 'Connect via Bluetooth and configure in your browser', useUsb: 'Connect via USB',

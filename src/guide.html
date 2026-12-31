@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>できることと使い方 | Proffie Web Config</title>
+<meta name="description" content="Proffie Web Config でできることと使い方。Proffieboard のプリセット、音量、ブレードの色、感度などを、USB でつないでブラウザから変更する手順。">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#03060b">
+<style>
+/*__FONTS__*/
+  :root{--bg:#03060b;--panel:#071420;--line:rgba(55,226,255,.2);--text:#e6f4ff;--muted:#9dbbcc;--accent:#37e2ff;--warn:#ff9a3c;
+    --disp:'PWC Display',system-ui,"Segoe UI","Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;--mono:'PWC Mono',ui-monospace,Consolas,monospace}
+  *{box-sizing:border-box}
+  html{background:var(--bg);scroll-behavior:smooth;scroll-padding-top:76px}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{margin:0;color:var(--text);font:15.5px/1.85 system-ui,-apple-system,"Segoe UI","Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;
+    background:radial-gradient(ellipse at 70% 0,rgba(42,140,255,.2),transparent 700px) no-repeat var(--bg)}
+  a{color:var(--accent)} img{display:block;width:100%;height:auto;border:1px solid var(--line)}
+  html[lang=ja] [data-l=en],html[lang=en] [data-l=ja]{display:none!important}
+  a:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  header{position:sticky;top:0;z-index:5;background:rgba(3,8,14,.94);border-bottom:1px solid var(--line)}
+  .hbar{max-width:1000px;margin:0 auto;padding:10px 22px;display:flex;align-items:center;gap:12px}
+  .logo{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:700 16px/1.2 var(--disp);letter-spacing:.08em;margin-right:auto;text-transform:uppercase}
+  select{background:var(--panel);color:var(--text);border:1px solid rgba(55,226,255,.35);padding:7px 9px;font:inherit;font-size:14px}
+  .btn{display:inline-block;background:var(--accent);color:#02121a;font-weight:700;font-size:14px;line-height:1.4;padding:9px 18px;text-decoration:none;white-space:nowrap;clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}
+  .btn:hover{background:#86f0ff} .btn.big{font-size:17px;padding:13px 32px}
+  main{max-width:1000px;margin:0 auto;padding:44px 22px 30px}
+  h1{font:700 clamp(30px,5.4vw,46px)/1.2 var(--disp);letter-spacing:.03em;color:#fff;margin:0 0 10px;word-break:keep-all}
+  .lead{margin:0;color:#cfe3ee;font-size:17px;text-wrap:pretty}
+  .goals{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 0 34px}
+  .goals a{display:block;padding:16px 18px;border:1px solid var(--line);background:var(--panel);color:var(--muted);text-decoration:none;font-size:14px;line-height:1.7}
+  .goals a:hover{border-color:var(--accent)} .goals b{display:block;color:#fff;font-size:17px;margin-bottom:4px}
+  .cta{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin:26px 0 34px}
+  .nowrap{white-space:nowrap}
+  .ba{display:flex;align-items:center;gap:18px} .ba>div{flex:1;min-width:0;padding:16px 20px;border:1px solid var(--line);background:#050d16}
+  .ba b{display:block;color:var(--muted);font-size:13.5px;margin-bottom:6px} .ba code{display:block;color:#cfe3ee;font-size:16px;line-height:1.9} .ba .to{border-color:var(--accent)} .ba .to code{color:#9fecff} .ba>i{font-style:normal;color:var(--accent);font-size:26px;line-height:1}
+  .mer{display:grid;grid-template-columns:1fr 1fr;gap:26px 40px;margin:20px 0 0} .mer dt{color:#fff;font-weight:700;font-size:17px} .mer dd{margin:4px 0 0;color:#c5dae6}
+  section{margin-top:68px} section.first{margin-top:56px}
+  h2{font-size:25px;line-height:1.4;color:#fff;margin:0 0 6px} h2+p{margin:0 0 20px;color:var(--muted)}
+  h3{font-size:17px;color:#fff;margin:30px 0 8px}
+  ol.st{list-style:none;margin:20px 0;padding:0;counter-reset:s}
+  ol.st>li{counter-increment:s;position:relative;padding:0 0 20px 50px}
+  ol.st>li::before{content:counter(s);position:absolute;left:0;top:1px;width:30px;height:30px;border:1px solid var(--accent);color:var(--accent);font:400 16px/28px var(--mono);text-align:center}
+  ol.st>li:not(:last-child)::after{content:'';position:absolute;left:15px;top:38px;bottom:4px;width:1px;background:var(--line)}
+  ol.st b{color:#fff} ol.st p{margin:2px 0 0;color:var(--muted);font-size:14.5px}
+  .ui{border:1px solid rgba(55,226,255,.45);background:rgba(55,226,255,.08);color:#dff8ff;padding:1px 7px;font-size:.92em;white-space:nowrap}
+  code{font-family:var(--mono);color:#9fecff;letter-spacing:.02em;overflow-wrap:anywhere}
+  pre{margin:10px 0 4px;padding:13px 16px;background:#050d16;border:1px solid var(--line);font:14px/1.75 var(--mono),"Hiragino Sans","Meiryo",sans-serif;color:#9fecff;overflow-x:auto} pre i{font-style:normal;color:var(--muted)}
+  .tip{border-left:3px solid var(--warn);background:rgba(255,154,60,.08);padding:12px 16px;margin:18px 0;font-size:14.5px;color:#ffe0c2} .tip b{color:#ffc58f}
+  .shot{margin:22px 0}
+  .tw{overflow-x:auto} table{width:100%;border-collapse:collapse;font-size:14.5px}
+  th,td{border-bottom:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top} thead th{color:var(--accent);font-weight:600;white-space:nowrap} tbody th{color:#fff;font-weight:600;white-space:nowrap} td.no{color:#5f7c8d}
+  .lv{font-family:var(--disp);font-weight:700} .hero{margin:0}
+  details{border-bottom:1px solid var(--line)} details>summary{cursor:pointer;padding:13px 0;color:#fff;font-weight:600} details>p,details>ul{margin:0 0 16px;padding-left:18px;color:#c5dae6} details>ul{padding-left:36px}
+  td code{white-space:nowrap}
+  .ex{margin:14px 0 4px;font-size:14.5px;color:#c5dae6} .ex span{display:block}
+  .end{text-align:center;margin-top:64px}
+  footer{max-width:1000px;margin:40px auto 0;padding:18px 22px 40px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px} footer p{margin:2px 0}
+  @media (max-width:760px){.mer{grid-template-columns:1fr;gap:18px} .ba{flex-direction:column;align-items:stretch;gap:8px} .ba>i{text-align:center;transform:rotate(90deg)} .goals{grid-template-columns:1fr} main{padding-top:30px} section{margin-top:54px} .hbar{padding:10px 16px;gap:8px} .logo span{display:none} main{padding-left:16px;padding-right:16px} ol.st>li{padding-left:42px}
+    th,td{padding:8px} table.nm tbody th{white-space:normal;min-width:92px}}
+</style>
+</head>
+<body>
+<header><div class="hbar">
+  <a class="logo" href="/" aria-label="Proffie Web Config"><img src="/favicon.svg" alt="" style="width:28px;border:0"><span>Proffie Web Config</span></a>
+  <select id="lang" aria-label="Language"><option value="ja">日本語</option><option value="en">English</option></select>
+  <a class="btn" href="/"><span data-l="ja">ツールを開く</span><span data-l="en">Open the tool</span></a>
+</div></header>
+
+<main data-l="ja">
+<h1>セーバーの設定を、<wbr>ブラウザで</h1>
+<p class="lead">プリセットの並べ替え、音量、ブレードの色まで。USB ケーブルでつなぐだけで変えられる、Proffieboard 用の無料ツールです。</p>
+<p class="cta"><a class="btn big" href="/">ツールを開く</a><a href="#howto">使い方を見る</a></p>
+<img class="hero" src="presets-ja.jpg" alt="プリセットの編集画面">
+<section class="first"><h2>できること</h2><dl class="mer"><div><dt>プリセットを好きな形にできる</dt><dd>並び順、名前、サウンドフォント、BGM、ブレードの色を変えられます。</dd></div>
+<div><dt>使い心地を自分に合わせられる</dt><dd>クラッシュの感度、明るさ、スイングで点灯などの動きを調整できます。</dd></div>
+<div><dt>操作方法がすぐ分かる</dt><dd>つないだセーバーに合わせた操作表が出ます。印刷も PDF 保存もできます。</dd></div>
+<div><dt>音飛びの原因を調べられる</dt><dd>SD カードの読み込み速度を、セーバー自身が計測します。</dd></div>
+<div><dt>失敗しても元に戻せる</dt><dd>変更の前に自動でバックアップします。書き込み直後の状態にも戻せます。</dd></div>
+<div><dt>すぐに、安心して使える</dt><dd>無料で、Arduino もインストールも登録もいりません。設定はパソコンとセーバーの間だけでやり取りします。</dd></div>
+</dl></section>
+<section id="howto"><h2>使い方</h2><p>知りたいところを選んでください。初めての方は「セーバーをつなぐ」からどうぞ。</p><nav class="goals" aria-label="使い方"><a href="#connect"><b>セーバーをつなぐ</b>USB ケーブルでの接続と、終わり方。</a>
+<a href="#presets"><b>プリセットを変える</b>並べ替え、名前、フォント、色、音量。</a>
+<a href="#settings"><b>セーバー設定を変える</b>感度、明るさ、ジェスチャー。</a>
+<a href="#controls"><b>操作表を見る</b>ボタンと動きの一覧。印刷もできます。</a>
+<a href="#sd"><b>SDチェックをする</b>音飛びが気になるときに。</a>
+<a href="#backup"><b>バックアップと復元</b>保存した状態に戻す方法。</a>
+</nav><h3>始める前に</h3><div class="tw"><table><tbody><tr><th>パソコン</th><td>Google Chrome か Microsoft Edge（iPhone・iPad・Safari・Firefox では使えません）</td></tr>
+<tr><th>USB ケーブル</th><td><b>データ通信対応</b>のもの。充電専用のケーブルではつながりません</td></tr>
+<tr><th>セーバー</th><td>Proffieboard を搭載したセーバー。バッテリーを入れておきます</td></tr>
+</tbody></table></div><div class="tip"><b>最初にバックアップを</b>　つないだら、変更する前に <a href="#backup">今の設定をバックアップ</a> しておくと安心です。</div></section>
+<section id="connect"><h2>セーバーをつなぐ</h2><p>つなぐと、今の設定が自動で読み込まれます。</p>
+<ol class="st">
+<li><b>ほかの設定ツールを閉じる</b><p>Arduino IDE や、別のタブで開いている設定ツールがあると、つながりません。</p></li>
+<li><b>USB ケーブルでセーバーとパソコンをつなぐ</b></li>
+<li><b><span class="ui">CONNECT</span> を押し、一覧からセーバーを選んで <span class="ui">接続</span></b></li>
+<li><b>読み込みが終わるのを待つ</b><p>SD カードの準備で、最大2分ほどかかることがあります。終わるとプリセットの画面が開きます。</p></li>
+<li><b>使い終わったら <span class="ui">切断</span> を押して、ケーブルを抜く</b></li>
+</ol><div class="tip"><b>Bluetooth でもつながります</b>　Bluetooth モジュールを搭載したセーバーなら、<a href="/ble/">Bluetooth 用のページ</a>から接続できます。Android の Chrome や Edge でも使えます。</div></section>
+<section id="presets"><h2>プリセットを変える</h2><p>左の一覧で選ぶと、右に中身が出ます。▶ を押すと、セーバーもそのプリセットに切り替わります。</p>
+<h3>名前・フォント・BGM・色を変える</h3><ol class="st">
+<li><b>一覧からプリセットを選ぶ</b></li>
+<li><b>変えたいところを直す</b><p>色は、よく使うカラーから選ぶか、自由に選べます。プレビューで見た目を確かめられます。</p></li>
+<li><b><span class="ui">変更を保存</span> を押す</b><p>やめるときは <span class="ui">編集を取り消す</span> で元に戻ります。</p></li>
+</ol><h3>すぐに変わるもの、保存が必要なもの</h3><div class="tw"><table class="nm"><thead><tr><th></th><th>操作</th><th>保存</th></tr></thead><tbody><tr><th>並べ替え</th><td>一覧でドラッグ。「上へ」「下へ」や番号でも動かせます</td><td>いりません</td></tr>
+<tr><th>複製</th><td>「複製」を押すと、すぐ下に同じものができます</td><td>いりません</td></tr>
+<tr><th>削除</th><td>「削除」を押すか、チェックを付けてまとめて削除</td><td>いりません（確認が出ます）</td></tr>
+<tr><th>音量</th><td>スライダーを動かす</td><td>いりません</td></tr>
+<tr><th>名前・フォント・BGM・色</th><td>入力や選択で変える</td><td>「変更を保存」を押す</td></tr>
+</tbody></table></div><h3>新しいサウンドフォントを追加する</h3><ol class="st">
+<li><b>フォントのフォルダを SD カードに入れる</b><p>MP3 やほかのボード用のフォントは、<a href="https://convert.sybersabers.com/" target="_blank" rel="noopener">Saber Sound Converter</a> で変換できます。</p></li>
+<li><b>SD カードをセーバーに戻して、つなぐ</b></li>
+<li><b>近い設定のプリセットを選んで <span class="ui">複製</span></b></li>
+<li><b>複製したほうの <span class="ui">サウンドフォント</span> で新しいフォルダを選び、<span class="ui">変更を保存</span></b><p>名前も変えておくと、一覧で見分けやすくなります。</p></li>
+</ol><div class="tip"><b>音量は上げすぎに注意</b>　上限を外すと 3000 まで上げられますが、スピーカーが壊れるおそれがあります。</div></section>
+<section id="settings"><h2>セーバー設定を変える</h2><p>変えたあとに <span class="ui">設定を保存</span> を押すと、セーバーに書き込まれます。</p>
+<div class="tw"><table class="nm"><thead><tr><th>設定</th><th>目安</th></tr></thead><tbody><tr><th>クラッシュの感度</th><td>2〜4。小さいほど軽い当たりで反応します</td></tr>
+<tr><th>ブレードの明るさ</th><td>100% が最大です</td></tr>
+<tr><th>ブレードの LED 数</th><td>80cm は 115、90cm は 132 くらい。ブレードによって違います</td></tr>
+</tbody></table></div><h3>ジェスチャー</h3><div class="tw"><table><tbody><tr><th>スイングオン</th><td>振って点灯</td></tr>
+<tr><th>ツイストオン／オフ</th><td>ひねって点灯／消灯</td></tr>
+<tr><th>スラストオン</th><td>突き出して点灯</td></tr>
+<tr><th>スタブオン</th><td>突き当てる動きで点灯</td></tr>
+<tr><th>フォースプッシュ</th><td>セーバーを押し出すように動かして、フォースの音を出す</td></tr>
+<tr><th>パワーロック</th><td>点灯中、PWR のクリックでは消えなくなります</td></tr>
+</tbody></table></div><div class="shot"><img src="settings-ja.jpg" alt="セーバー設定の画面" loading="lazy"></div><div class="tip"><b>出てこない項目があるとき</b>　セーバーに書き込まれているファームウェアによって、変えられる項目が違います。</div></section>
+<section id="controls"><h2>操作表を見る</h2><p>セーバーのボタン数と設定に合わせて、操作の一覧が出ます。</p>
+<ol class="st">
+<li><b>やりたいことを探す</b><p>「音量」のように入力して探せます。PWR・AUX・モーションでも絞り込めます。</p></li>
+<li><b><span class="ui">🖨 印刷／PDF 保存</span> を押す</b><p>PDF にするときは、印刷画面の「送信先」で「PDF に保存」を選びます。絞り込み中でも、印刷には全部の操作が入ります。</p></li>
+</ol><div class="shot"><img src="controls-ja.jpg" alt="操作表の画面" loading="lazy"></div><div class="tip"><b>Fett263 用の表です</b>　ほかのボタン操作で書き込まれたセーバーでは、内容が合いません。画面にも注意が出ます。</div></section>
+<section id="sd"><h2>SDチェックをする</h2><p>今のフォントの音を読む速さから、同時にいくつ鳴らせるかを測ります。</p>
+<ol class="st">
+<li><b>調べたいプリセットに切り替えて、ブレードを消灯する</b></li>
+<li><b><span class="ui">計測する</span> を押す</b><p>数十秒かかることがあります。</p></li>
+<li><b>結果を見る</b><p>15 以上なら推奨値を満たしています。</p></li>
+</ol><div class="tw"><table class="nm"><thead><tr><th>結果</th><th>音の数</th><th>状態</th></tr></thead><tbody><tr><th><span class="lv">MAX</span></th><td>25 以上</td><td>余裕があります</td></tr>
+<tr><th><span class="lv">BEST</span></th><td>15 以上</td><td>推奨値を満たしています</td></tr>
+<tr><th><span class="lv">LOW</span></th><td>10 以上 15 未満</td><td>ノイズや音飛びが出ることがあります</td></tr>
+<tr><th><span class="lv">BAD</span></th><td>10 未満</td><td>SD カードの交換をおすすめします</td></tr>
+</tbody></table></div><div class="shot"><img src="sd-ja.jpg" alt="SDチェックの結果の画面" loading="lazy"></div><p>計測履歴にはメモを書けます。カードを替えたときの比較に使ってください。</p></section>
+<section id="backup"><h2>バックアップと復元</h2><p>保存されるのは、プリセットと設定です。音のファイルは入りません。</p>
+<p>つないで最初に何かを変えるときは、直前の状態が自動で履歴に残ります（自動の分は新しい5件まで）。残しておきたい状態は、自分で保存してください。</p><h3>保存する</h3><ol class="st">
+<li><b><span class="ui">💾 今の設定をバックアップ</span> を押す</b></li>
+<li><b>メモを書いて OK</b><p>「買ったときの状態」のように書くと、あとで探しやすくなります。ファイルがダウンロードされ、履歴にも残ります。</p></li>
+</ol><h3>元に戻す</h3><div class="tw"><table class="nm"><thead><tr><th>戻したい状態</th><th>使うボタン</th></tr></thead><tbody><tr><th>履歴にある状態</th><td>「この状態に戻す」</td></tr>
+<tr><th>ファイルに保存した状態</th><td>「バックアップファイルから戻す」</td></tr>
+<tr><th>書き込み直後（購入時など）</th><td>「書き込み直後の状態に戻す」</td></tr>
+</tbody></table></div><div class="shot"><img src="backup-ja.jpg" alt="バックアップの画面" loading="lazy"></div><div class="tip"><b>履歴はこのブラウザの中だけにあります</b>　サイトデータを消すとなくなります。大事なものは「ファイルに保存」しておいてください。</div></section>
+<section id="faq"><h2>困ったとき</h2><p>つながらない、音が鳴らないときは、ここを確認してください。</p>
+<details><summary>一覧にセーバーが出てこない</summary><ul><li>ケーブルが充電専用かもしれません。データ通信対応の別のケーブルや、別の USB ポートで試してください。</li><li>バッテリーが入っているか確認してください。</li><li>それでも出ないときは、Arduino の「USB Type」が「No USB」で書き込まれている可能性があります。「Serial + Mass Storage」で書き込み直してください。</li></ul></details>
+<details><summary>「ポートを開けません」と出る</summary><p>Arduino IDE や、別のタブの設定ツールがセーバーを使っています。閉じてから、もう一度つないでください。</p></details>
+<details><summary>「STM32 BOOTLOADER」としか出ない</summary><p>ファームウェアが書き込まれていない状態です。Arduino IDE で書き込み直してください。</p></details>
+<details><summary>「パソコンが SD カードを使用中です」と出る</summary><p>パソコンが SD カードをドライブとして開いています。エクスプローラーでそのドライブを「取り出す」してから、もう一度つないでください。</p></details>
+<details><summary>音が鳴らない、フォントが見つからない</summary><p>SD カードのドライブを開いていたら閉じて、「読み込み直す」を押してください。「⚠ SDカードに見つかりません」と出るときは、フォルダ名を確認してください。</p></details>
+<details><summary>ブレードの色を変えられない</summary><p>色が固定されたスタイルが使われています。その場合は「このスタイルは色を変更できません」と出ます。</p></details>
+<details><summary>ほかのお店で買ったセーバーでも使える？</summary><p>Proffieboard を搭載していれば、基本的に使えます。ProffieOS 8.10 と Fett263 の組み合わせで動作を確認しています。書き込まれている内容によっては、使えない機能があります。</p></details>
+<details><summary>解決しないとき</summary><p><a href="mailto:info@sybersabers.com">info@sybersabers.com</a> までご連絡ください。画面に出ているメッセージを書いていただけると助かります。</p></details></section>
+<div class="end"><a class="btn big" href="/">ツールを開く</a></div>
+</main>
+
+<main data-l="en">
+<h1>Set up your saber <wbr>in your browser</h1>
+<p class="lead">Presets, volume, blade colors and more. A free tool for Proffieboard sabers that needs only a USB cable.</p>
+<p class="cta"><a class="btn big" href="/">Open the tool</a><a href="#howto-en">See how to use it</a></p>
+<img class="hero" src="presets-en.jpg" alt="Preset editor">
+<section class="first"><h2>What it can do</h2><dl class="mer"><div><dt>Arrange presets your way</dt><dd>Change the order, names, sound fonts, tracks and blade colors.</dd></div>
+<div><dt>Tune how the saber feels</dt><dd>Adjust clash sensitivity, brightness and gestures such as swing to ignite.</dd></div>
+<div><dt>See the controls at a glance</dt><dd>Get a control sheet that matches your saber. Print it or save it as a PDF.</dd></div>
+<div><dt>Find the cause of stuttering</dt><dd>The saber itself measures how fast it can read the SD card.</dd></div>
+<div><dt>Go back if something goes wrong</dt><dd>A backup is made before you change anything. You can also return to the firmware defaults.</dd></div>
+<div><dt>Start right away, safely</dt><dd>Free, with no Arduino, no install and no sign-up. Settings travel only between your computer and the saber.</dd></div>
+</dl></section>
+<section id="howto-en"><h2>How to use it</h2><p>Choose a topic. If this is your first time, start with "Connect your saber".</p><nav class="goals" aria-label="How to use it"><a href="#connect-en"><b>Connect your saber</b>Connecting by USB, and how to finish.</a>
+<a href="#presets-en"><b>Change presets</b>Order, names, fonts, colors and volume.</a>
+<a href="#settings-en"><b>Change saber settings</b>Sensitivity, brightness and gestures.</a>
+<a href="#controls-en"><b>View the controls</b>All buttons and motions, ready to print.</a>
+<a href="#sd-en"><b>Run an SD check</b>For stuttering or lag.</a>
+<a href="#backup-en"><b>Back up and restore</b>How to return to a saved state.</a>
+</nav><h3>Before you start</h3><div class="tw"><table><tbody><tr><th>Computer</th><td>Google Chrome or Microsoft Edge (iPhone, iPad, Safari and Firefox are not supported)</td></tr>
+<tr><th>USB cable</th><td>A <b>data-capable</b> cable. Charge-only cables will not connect</td></tr>
+<tr><th>Saber</th><td>Any saber with a Proffieboard, with its battery in place</td></tr>
+</tbody></table></div><div class="tip"><b>Back up first.</b> Once connected, <a href="#backup-en">back up your current settings</a> before you change anything.</div></section>
+<section id="connect-en"><h2>Connect your saber</h2><p>Your current settings are read automatically.</p>
+<ol class="st">
+<li><b>Close other config tools</b><p>Arduino IDE or another config tool in a different tab will block the connection.</p></li>
+<li><b>Connect the saber to your computer with the USB cable</b></li>
+<li><b>Press <span class="ui">CONNECT</span>, pick your saber from the list and choose <span class="ui">Connect</span></b></li>
+<li><b>Wait for it to load</b><p>Preparing the SD card can take up to two minutes. The Presets screen then opens.</p></li>
+<li><b>When you are done, press <span class="ui">Disconnect</span> and unplug the cable</b></li>
+</ol><div class="tip"><b>Bluetooth works too.</b> If your saber has a Bluetooth module, connect from the <a href="/ble/">Bluetooth page</a>. It also runs in Chrome or Edge on Android.</div></section>
+<section id="presets-en"><h2>Change presets</h2><p>Pick a preset on the left to see its details on the right. Press ▶ to switch the saber to it as well.</p>
+<h3>Change the name, font, track or color</h3><ol class="st">
+<li><b>Pick a preset from the list</b></li>
+<li><b>Edit what you want to change</b><p>Choose a popular color or pick any color you like, and check it in the preview.</p></li>
+<li><b>Press <span class="ui">Save changes</span></b><p>To cancel, press <span class="ui">Discard edits</span>.</p></li>
+</ol><h3>What changes at once, and what you need to save</h3><div class="tw"><table class="nm"><thead><tr><th></th><th>How</th><th>Saving</th></tr></thead><tbody><tr><th>Reorder</th><td>Drag in the list, or use Up, Down or a number</td><td>Not needed</td></tr>
+<tr><th>Duplicate</th><td>Press Duplicate to add a copy right below</td><td>Not needed</td></tr>
+<tr><th>Delete</th><td>Press Delete, or tick several and delete them together</td><td>Not needed (you are asked to confirm)</td></tr>
+<tr><th>Volume</th><td>Move the slider</td><td>Not needed</td></tr>
+<tr><th>Name, font, track, color</th><td>Type or choose a new value</td><td>Press Save changes</td></tr>
+</tbody></table></div><h3>Add a new sound font</h3><ol class="st">
+<li><b>Copy the font folder to the SD card</b><p>Convert MP3 files or fonts for other boards with <a href="https://convert.sybersabers.com/" target="_blank" rel="noopener">Saber Sound Converter</a>.</p></li>
+<li><b>Put the card back in the saber and connect</b></li>
+<li><b>Pick a preset with similar settings and press <span class="ui">Duplicate</span></b></li>
+<li><b>In the copy, choose the new folder under <span class="ui">Sound font</span> and press <span class="ui">Save changes</span></b><p>Change the name too, so it is easy to find in the list.</p></li>
+</ol><div class="tip"><b>Be careful with high volume.</b> You can remove the limit and go up to 3000, but this may damage the speaker.</div></section>
+<section id="settings-en"><h2>Change saber settings</h2><p>Press <span class="ui">Save settings</span> to write your changes to the saber.</p>
+<div class="tw"><table class="nm"><thead><tr><th>Setting</th><th>Guide value</th></tr></thead><tbody><tr><th>Clash threshold</th><td>2 to 4. A lower value reacts to lighter hits</td></tr>
+<tr><th>Blade brightness</th><td>100% is the brightest</td></tr>
+<tr><th>Blade LED count</th><td>About 115 for 80cm and 132 for 90cm, depending on the blade</td></tr>
+</tbody></table></div><h3>Gestures</h3><div class="tw"><table><tbody><tr><th>Swing On</th><td>Swing to ignite</td></tr>
+<tr><th>Twist On / Off</th><td>Twist to ignite / retract</td></tr>
+<tr><th>Thrust On</th><td>Thrust forward to ignite</td></tr>
+<tr><th>Stab On</th><td>Make a stabbing motion to ignite</td></tr>
+<tr><th>Force Push</th><td>Push the saber outward to play a Force sound</td></tr>
+<tr><th>Power Lock</th><td>Clicking PWR no longer retracts the blade</td></tr>
+</tbody></table></div><div class="shot"><img src="settings-en.jpg" alt="Saber settings screen" loading="lazy"></div><div class="tip"><b>Is an item missing?</b> What you can change depends on the firmware on your saber.</div></section>
+<section id="controls-en"><h2>View the controls</h2><p>The sheet matches the buttons and settings on your saber.</p>
+<ol class="st">
+<li><b>Find what you want to do</b><p>Type a word such as "volume", or filter by PWR, AUX or Motion.</p></li>
+<li><b>Press <span class="ui">🖨 Print / save PDF</span></b><p>For a PDF, choose "Save as PDF" as the destination in the print dialog. Printing always includes every control, even while filtered.</p></li>
+</ol><div class="shot"><img src="controls-en.jpg" alt="Controls screen" loading="lazy"></div><div class="tip"><b>This sheet is for the Fett263 prop.</b> It will not match sabers built with another prop. The screen shows a note in that case.</div></section>
+<section id="sd-en"><h2>Run an SD check</h2><p>This measures how fast the current font can be read, shown as how many sounds can play at once.</p>
+<ol class="st">
+<li><b>Switch to the preset you want to test and retract the blade</b></li>
+<li><b>Press <span class="ui">Run test</span></b><p>It can take tens of seconds.</p></li>
+<li><b>Read the result</b><p>15 or more meets the recommended speed.</p></li>
+</ol><div class="tw"><table class="nm"><thead><tr><th>Result</th><th>Streams</th><th>Meaning</th></tr></thead><tbody><tr><th><span class="lv">MAX</span></th><td>25 or more</td><td>Plenty of headroom</td></tr>
+<tr><th><span class="lv">BEST</span></th><td>15 or more</td><td>Meets the recommended speed</td></tr>
+<tr><th><span class="lv">LOW</span></th><td>10 to under 15</td><td>Noise or stuttering may occur</td></tr>
+<tr><th><span class="lv">BAD</span></th><td>Under 10</td><td>Replacing the SD card is recommended</td></tr>
+</tbody></table></div><div class="shot"><img src="sd-en.jpg" alt="SD check result" loading="lazy"></div><p>You can add notes to the test history, which helps when you compare SD cards.</p></section>
+<section id="backup-en"><h2>Back up and restore</h2><p>A backup holds your presets and settings. Sound files are not included.</p>
+<p>The first time you change something after connecting, the state just before it is kept in the history automatically (the five most recent). Save your own backup of any state you want to keep.</p><h3>Save a backup</h3><ol class="st">
+<li><b>Press <span class="ui">💾 Back up current settings</span></b></li>
+<li><b>Add a note and press OK</b><p>A note such as "as delivered" makes it easier to find later. A file is downloaded and a copy is kept in the history.</p></li>
+</ol><h3>Go back</h3><div class="tw"><table class="nm"><thead><tr><th>To return to</th><th>Use</th></tr></thead><tbody><tr><th>A state in the history</th><td>Restore</td></tr>
+<tr><th>A state saved as a file</th><td>Restore from a backup file</td></tr>
+<tr><th>The state right after the firmware upload</th><td>Restore firmware defaults</td></tr>
+</tbody></table></div><div class="shot"><img src="backup-en.jpg" alt="Backup screen" loading="lazy"></div><div class="tip"><b>The history lives only in this browser.</b> It is lost if you clear site data, so use Save file for anything important.</div></section>
+<section id="faq-en"><h2>Troubleshooting</h2><p>Check here if the saber does not connect or makes no sound.</p>
+<details><summary>My saber is not in the list</summary><ul><li>The cable may be charge-only. Try another data-capable cable or USB port.</li><li>Check that the battery is in place.</li><li>If it still does not appear, the firmware may have been built with USB Type "No USB". Upload it again with "Serial + Mass Storage".</li></ul></details>
+<details><summary>It says "Cannot open port"</summary><p>Arduino IDE or a config tool in another tab is using the saber. Close it and connect again.</p></details>
+<details><summary>Only "STM32 BOOTLOADER" appears</summary><p>There is no working firmware on the board. Upload it again from Arduino IDE.</p></details>
+<details><summary>It says "Your computer is using the SD card"</summary><p>Your computer has opened the SD card as a drive. Eject that drive in your file manager and connect again.</p></details>
+<details><summary>No sound, or the font is not found</summary><p>If the SD card drive is open on your computer, close it and press Reload. If you see "⚠ Not found on SD card", check the folder name.</p></details>
+<details><summary>I cannot change the blade color</summary><p>That preset uses a style with fixed colors. The screen says so in that case.</p></details>
+<details><summary>Does it work with sabers from other shops?</summary><p>Generally yes, if the saber has a Proffieboard. It has been tested with ProffieOS 8.10 and the Fett263 prop. Some features may not be available, depending on the firmware.</p></details>
+<details><summary>Still stuck?</summary><p>Write to <a href="mailto:info@sybersabers.com">info@sybersabers.com</a> and include the message you see on the screen.</p></details></section>
+<div class="end"><a class="btn big" href="/">Open the tool</a></div>
+</main>
+
+<footer>
+  <p>Made by <a href="https://sybersabers.com/?utm_source=webconfig&amp;utm_medium=referral&amp;utm_campaign=proffie_web_config" target="_blank" rel="noopener">SYBER SABERS</a></p>
+  <p><span data-l="ja">非公式ツールです。ご利用は自己責任でお願いします。</span><span data-l="en">Unofficial tool. Use at your own risk.</span></p>
+  <p>© 2026 SYBER SABERS. All rights reserved. ProffieOS © Fredrik Hubinette.</p>
+</footer>
+<script>
+(() => {
+  // 言語はツール本体と共通（localStorage の pwc.lang）
+  const sel = document.getElementById('lang'), T = {ja: 'できることと使い方 | Proffie Web Config', en: 'Features and guide | Proffie Web Config'};
+  let l = null; try { l = JSON.parse(localStorage.getItem('pwc.lang')); } catch {}
+  if (/-en$/.test(location.hash)) l = 'en';
+  if (l !== 'ja' && l !== 'en') l = (navigator.language || '').toLowerCase().startsWith('ja') ? 'ja' : 'en';
+  const set = v => { document.documentElement.lang = sel.value = v; document.title = T[v]; };
+  set(l); sel.onchange = () => { set(sel.value); try { localStorage.setItem('pwc.lang', JSON.stringify(sel.value)); } catch {} };
+  if (location.hash) { const e = document.getElementById(location.hash.slice(1)); if (e) e.scrollIntoView(); }
+})();
+</script>
+</body>
+</html>

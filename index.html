@@ -49,6 +49,7 @@
   .ring-spin{transform-origin:50% 50%;animation:spin 6s linear infinite}
   .logo span{font-family:var(--disp);font-weight:700;font-size:16px;letter-spacing:.08em;text-transform:uppercase;color:#fff}
   .hsp{flex:1}
+  .glink{text-decoration:none}
   .conn{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
   .sig[hidden]{display:none}
   .sig{display:inline-flex;align-items:flex-end;gap:2px;height:14px;cursor:help}
@@ -424,6 +425,7 @@
   <span id="status"></span>
   <span class="hsp"></span>
   <label class="chk" id="advLabel" hidden><input type="checkbox" id="advToggle"><span data-t="advanced"></span></label>
+  <a class="btn small glink" href="/guide/" target="_blank" data-t="guide"></a>
   <select id="langSel" aria-label="Language"><option value="ja">日本語</option><option value="en">English</option></select>
   <div class="conn"><span class="dot" id="connDot"></span><span id="connLabel"></span><span class="sig" id="sig" hidden><i></i><i></i><i></i><i></i></span></div>
   <button class="btn primary" id="btnConnect" data-t="connect"></button>
@@ -438,6 +440,7 @@
 <footer>
   <div class="f-row">
     <p class="shop">Made by <a id="shopLink" target="_blank" rel="noopener"><b>SYBER SABERS</b></a></p>
+    <p><a href="/guide/" target="_blank" data-t="guide"></a></p>
     <p><a href="/about/" id="aboutLink">About</a></p>
     <p><a href="#" id="mailLink">Contact</a></p>
     <p class="f-share" id="shareFoot"></p>
@@ -461,7 +464,7 @@
  * ===================================================================== */
 const LANG = {
 ja: {
-  appTitle: 'Proffie Web Config',
+  appTitle: 'Proffie Web Config', guide: '使い方',
   appSub: 'Proffieboard のセーバー設定をブラウザで', wTitle: 'LINK YOUR SABER', wSub: 'USB でつないで、そのまま設定',
   sigWait: '通信の調子を確認中', sigLost: '返事が届きませんでした。セーバーに近づいてください', sigMs: '通信の調子：返事まで {ms} ms（10 秒ごとに更新）',
   wSubBle: 'Bluetooth でつないで、そのまま設定', useUsb: 'USB でつなぐ',
@@ -604,7 +607,7 @@ ja: {
   battleHint: '入り切りはセーバーのボタンで操作します',
 },
 en: {
-  appTitle: 'Proffie Web Config',
+  appTitle: 'Proffie Web Config', guide: 'User guide',
   appSub: 'Configure your Proffieboard saber in the browser', wTitle: 'LINK YOUR SABER', wSub: 'Connect via USB and configure in your browser',
   sigWait: 'Checking the link', sigLost: 'No reply. Move closer to the saber.', sigMs: 'Link quality: reply in {ms} ms (updated every 10 s)',
   wSubBle: 'Connect via Bluetooth and configure in your browser', useUsb: 'Connect via USB',

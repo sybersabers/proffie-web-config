@@ -45,6 +45,7 @@
   .ring-spin{transform-origin:50% 50%;animation:spin 6s linear infinite}
   .logo span{font-family:var(--disp);font-weight:700;font-size:16px;letter-spacing:.08em;text-transform:uppercase;color:#fff}
   .hsp{flex:1}
+  .glink{text-decoration:none}
   .conn{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
   .sig[hidden]{display:none}
   .sig{display:inline-flex;align-items:flex-end;gap:2px;height:14px;cursor:help}
@@ -420,6 +421,7 @@
   <span id="status"></span>
   <span class="hsp"></span>
   <label class="chk" id="advLabel" hidden><input type="checkbox" id="advToggle"><span data-t="advanced"></span></label>
+  <a class="btn small glink" href="/guide/" target="_blank" data-t="guide"></a>
   <select id="langSel" aria-label="Language"><option value="ja">日本語</option><option value="en">English</option></select>
   <div class="conn"><span class="dot" id="connDot"></span><span id="connLabel"></span><span class="sig" id="sig" hidden><i></i><i></i><i></i><i></i></span></div>
   <button class="btn primary" id="btnConnect" data-t="connect"></button>
@@ -434,6 +436,7 @@
 <footer>
   <div class="f-row">
     <p class="shop">Made by <a id="shopLink" target="_blank" rel="noopener"><b>SYBER SABERS</b></a></p>
+    <p><a href="/guide/" target="_blank" data-t="guide"></a></p>
     <p><a href="/about/" id="aboutLink">About</a></p>
     <p><a href="#" id="mailLink">Contact</a></p>
     <p class="f-share" id="shareFoot"></p>
